@@ -1,0 +1,69 @@
+{
+  "source": "https://github.com/ocornut/imgui",
+  "files": [
+    {
+      "file": "imgui.h",
+      "sha256": "8db9a87e4bb1016b51c9c558adfb6992017c7e3d042209f13a8673b5f6152243"
+    },
+    {
+      "file": "imgui.cpp",
+      "sha256": "4fb2da291d47f83bfb10f19bb167a58fd10ff67a1411d7a8a8f76997f63023d2"
+    },
+    {
+      "file": "imgui_draw.cpp",
+      "sha256": "85ef5b23bf9eb620444de8af39fd22e84cba0c43375e81be4ff46e7f4602cb93"
+    },
+    {
+      "file": "imgui_widgets.cpp",
+      "sha256": "ac9e286c6163557df743211ab4b14330aeea85da53e76addf5d71a1f11ce3951"
+    },
+    {
+      "file": "imgui_tables.cpp",
+      "sha256": "92b1c2f800078d098432749959b755ab8e0677e11aae7084ff40b6cd8d6c7013"
+    },
+    {
+      "file": "imgui_internal.h",
+      "sha256": "13b306520bbd833dd6b9e69adaf5d2272c8159569dae0a695909905022197824"
+    },
+    {
+      "file": "imconfig.h",
+      "sha256": "fd95fb62ef80196eb8fd6118453bb4806ad294c43eb38acc5acdfa534de81ba8"
+    },
+    {
+      "file": "imstb_rectpack.h",
+      "sha256": "a53bcd85861ff53ca1526407db1f6fd2ad619636327dcf1e6318f33e545068dd"
+    },
+    {
+      "file": "imstb_textedit.h",
+      "sha256": "928e297caf809dd3e42f228b70fecd9e85c9b57a7f21a5770ca10d1f08520fb7"
+    },
+    {
+      "file": "imstb_truetype.h",
+      "sha256": "9cd3931414e1aef438a4bdc56ad0f584d81664aca0279897fde36f8e5c4b549d"
+    },
+    {
+      "file": "LICENSE.txt",
+      "sha256": "fbb51424cf27ca216445d4b472c6aac187ebd8200f7ef41bd845a7d36d54e2c4"
+    },
+    {
+      "file": "backends/imgui_impl_win32.h",
+      "sha256": "f746116c96e30bdb314554b7128387a7d711533c8f636d5ac540946616022914"
+    },
+    {
+      "file": "backends/imgui_impl_win32.cpp",
+      "sha256": "75172b9d5f371d3c3cecd7a8a288d1f4753a5bf3800477874733be0a4e94225d"
+    },
+    {
+      "file": "backends/imgui_impl_dx11.h",
+      "sha256": "061818c5afa068c6ac7682bd171ba6a39001106c57aece8a862975b39ee81ea6"
+    },
+    {
+      "file": "backends/imgui_impl_dx11.cpp",
+      "sha256": "67ea6e48fa44d827ef50157d3cf36760ffe260c6642eaf9a04f6586016e13c33"
+    }
+  ],
+  "normalization": "trailing whitespace, indentation space-before-tab and exactly one LF at EOF only",
+  "revision": "58075c4414b985b352d10718b02a8c43f25efd7c",
+  "license": "MIT",
+  "version": "1.80"
+}

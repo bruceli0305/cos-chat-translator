@@ -1,0 +1,3 @@
+* text=auto
+nexus-addon/RotationAssistant/vendor/imgui/** text eol=lf
+*.bin binary

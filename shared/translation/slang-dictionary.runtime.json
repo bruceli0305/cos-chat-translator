@@ -1,0 +1,489 @@
+{
+  "terms": [
+    {
+      "zh": "冰巢传说",
+      "en": "IBS",
+      "note": "icebrood Saga"
+    },
+    {
+      "zh": "席尔瓦雪山小径",
+      "en": "shiver",
+      "note": "shiverpeaks"
+    },
+    {
+      "zh": "骸骨剥皮怪",
+      "en": "BS",
+      "note": "boneskinner"
+    },
+    {
+      "zh": "亡者音与爪",
+      "en": "VOF",
+      "note": "Voice of the Fallen and Claw of the Fallen"
+    },
+    {
+      "zh": "卓玛爪牙法兰涅尔",
+      "en": "FOJ",
+      "note": "Fraenir of Jormag"
+    },
+    {
+      "zh": "卓玛低语",
+      "en": "WOJ",
+      "note": "Whisper of Jormag"
+    },
+    {
+      "zh": "冷战",
+      "en": "CW",
+      "note": "Cold War"
+    },
+    {
+      "zh": "巨龙风暴",
+      "en": "DS",
+      "note": "Dragon Strom"
+    },
+    {
+      "zh": "以太之刃藏身地（美琴）",
+      "en": "AH",
+      "note": "Aetherblade Hideout"
+    },
+    {
+      "zh": "桑来翠玉废料场（安卡）",
+      "en": "XJJ",
+      "note": "Xunlai Jade Junkyard"
+    },
+    {
+      "zh": "凯宁瞭望台（李部长）",
+      "en": "KO",
+      "note": "Kaineng Overlook"
+    },
+    {
+      "zh": "丰收神殿",
+      "en": "HT",
+      "note": "Harvest Temple"
+    },
+    {
+      "zh": "旧雄狮广场",
+      "en": "OLC",
+      "note": "Old Lion's Court"
+    },
+    {
+      "zh": "宇宙观测台（德格达）",
+      "en": "CO",
+      "note": "Cosmic Observatory"
+    },
+    {
+      "zh": "菲勃神殿",
+      "en": "Febe / TOF",
+      "note": "Temple of Febe"
+    },
+    {
+      "zh": "山谷守护者(1线boss1)",
+      "en": "VG",
+      "note": "Vale Guardian"
+    },
+    {
+      "zh": "戈瑟瓦尔(1线boss2)",
+      "en": "Gors",
+      "note": "Gorseval"
+    },
+    {
+      "zh": "萨蓓莎(1线boss3)",
+      "en": "Sab",
+      "note": "Sabetha"
+    },
+    {
+      "zh": "斯洛萨索(2线boss1)",
+      "en": "Sloth",
+      "note": "Slothasor"
+    },
+    {
+      "zh": "囚犯集中营(2线boss2)",
+      "en": "Trio",
+      "note": "Prison Camp"
+    },
+    {
+      "zh": "马蒂亚斯·加布瑞尔(2线boss3)",
+      "en": "Matt",
+      "note": "Matthias Gabriel"
+    },
+    {
+      "zh": "进攻要塞(3线护送阶段)",
+      "en": "Escort",
+      "note": "Siege the Stronghold"
+    },
+    {
+      "zh": "要塞构造体(3线boss2)",
+      "en": "KC",
+      "note": "Keep Construct"
+    },
+    {
+      "zh": "扭曲城堡(3线迷宫)",
+      "en": "TC",
+      "note": "Twisted Castle"
+    },
+    {
+      "zh": "琦拉(3线boss3)",
+      "en": "Xera",
+      "note": "Xera"
+    },
+    {
+      "zh": "凯玲(4线boss1)",
+      "en": "Cairn",
+      "note": "Cairn"
+    },
+    {
+      "zh": "末世魔监工(4线boss2)",
+      "en": "MO",
+      "note": "Mursaat Overseer"
+    },
+    {
+      "zh": "萨玛洛格(4线boss3)",
+      "en": "Sama",
+      "note": "Samarog"
+    },
+    {
+      "zh": "戴莫斯(4线boss4)",
+      "en": "Deimos",
+      "note": "Deimos"
+    },
+    {
+      "zh": "无魂惧魔(5线boss1)",
+      "en": "SH",
+      "note": "Soulless Horror"
+    },
+    {
+      "zh": "魂河(5线护送阶段)",
+      "en": "River",
+      "note": "River of Souls"
+    },
+    {
+      "zh": "古兰斯雕像(5线3雕像)",
+      "en": "Statues",
+      "note": "Statues of Grenth"
+    },
+    {
+      "zh": "德姆(5线boss3)",
+      "en": "Dhuum",
+      "note": "Dhuum"
+    },
+    {
+      "zh": "咒术融合体(6线boss1)",
+      "en": "CA",
+      "note": "Conjured Amalgamate"
+    },
+    {
+      "zh": "蝶翼人双子(6线boss2)",
+      "en": "Twins",
+      "note": "Twin Largos"
+    },
+    {
+      "zh": "卡迪姆(6线boss3)",
+      "en": "Q1 / Qadim1",
+      "note": "Qadim"
+    },
+    {
+      "zh": "阿达西姆大门(7线前置)",
+      "en": "Gate",
+      "note": "Gates of Ahdashim"
+    },
+    {
+      "zh": "基石守护者艾迪娜(7线boss1)",
+      "en": "Adina",
+      "note": "Cardinal Adina"
+    },
+    {
+      "zh": "基石守护者萨比尔(7线boss2)",
+      "en": "Sabir",
+      "note": "Cardinal Sabir"
+    },
+    {
+      "zh": "无可匹敌的卡迪姆(7线boss3)",
+      "en": "Q2 / Qadim2 / QTP",
+      "note": "Qadim the Peerless"
+    },
+    {
+      "zh": "格里尔 (8线boss1)",
+      "en": "Greer",
+      "note": "Greer, the Blightbringer"
+    },
+    {
+      "zh": "迪西玛 (8线boss2)",
+      "en": "Decima",
+      "note": "Decima, the Stormsinger"
+    },
+    {
+      "zh": "厄拉 (8线boss3)",
+      "en": "Ura",
+      "note": "Ura, the Steamshrieker"
+    },
+    {
+      "zh": "北方之眼5个大型地下城副本+巨龙风暴",
+      "en": "IBS5+ DS",
+      "note": "不包含冷战"
+    },
+    {
+      "zh": "打巨龙绝境DLC的4个大型地下城副本(不含雄狮广场)",
+      "en": "EOD(-OLC) FC",
+      "note": "以太之刃藏身地、桑来翠玉废料场、凯宁瞭望台、丰收神殿"
+    },
+    {
+      "zh": "wing + 数字 表示是十人本几线",
+      "en": "例如：w1",
+      "note": "更新后不区分十人本和进攻本了，但是招募还是习惯以前的叫法"
+    },
+    {
+      "zh": "输出",
+      "en": "dps",
+      "note": ""
+    },
+    {
+      "zh": "敏捷输出",
+      "en": "adps",
+      "note": "a=alac 表示的敏捷buff"
+    },
+    {
+      "zh": "急速输出",
+      "en": "qdps",
+      "note": "q=quickness 表示的急速buff"
+    },
+    {
+      "zh": "治疗（奶妈）",
+      "en": "heal",
+      "note": ""
+    },
+    {
+      "zh": "敏捷治疗（奶妈）",
+      "en": "aheal",
+      "note": "a=alac 表示的敏捷buff"
+    },
+    {
+      "zh": "急速治疗（奶妈）",
+      "en": "qheal",
+      "note": "q=quickness 表示的急速buff"
+    },
+    {
+      "zh": "增益输出",
+      "en": "bdps",
+      "note": "刷增益buff的dps，进去说自己是adps/qdps"
+    },
+    {
+      "zh": "鬼手",
+      "en": "HK",
+      "note": "通常指四线尾王戴莫斯的鬼手位"
+    },
+    {
+      "zh": "挑战模式",
+      "en": "CM",
+      "note": ""
+    },
+    {
+      "zh": "全部清完",
+      "en": "FC",
+      "note": "full clear"
+    },
+    {
+      "zh": "副本击杀凭证数量要求",
+      "en": "xxkp（xx为数量）",
+      "note": "尾王箱子开出来的牌子,需要给绑定Killproof的id"
+    },
+    {
+      "zh": "普通难度",
+      "en": "nm",
+      "note": "就是不打挑战"
+    },
+    {
+      "zh": "北方之眼-铸造钢铁",
+      "en": "fs",
+      "note": "有很多人打"
+    },
+    {
+      "zh": "1线（wing1 ）尾王炮台",
+      "en": "cannon",
+      "note": "需要2个dps上去把炮台打掉 分两个顺序分别为1-3,2-4"
+    },
+    {
+      "zh": "1线（wing1）尾王拉火线",
+      "en": "kite",
+      "note": "最好是个远程拉火线"
+    },
+    {
+      "zh": "2线(wing 2)老一吃蘑菇",
+      "en": "shroom",
+      "note": "需要4个dps,分两个顺序分别为报自己吃蘑菇的顺序"
+    },
+    {
+      "zh": "2线（wing2）打迫击炮",
+      "en": "motar",
+      "note": "囚犯集中营中出去打掉迫击炮"
+    },
+    {
+      "zh": "3线（wing 3）打后狗",
+      "en": "bw / back wrag",
+      "note": "护送阶段的后狗，老外一般不卡前狗"
+    },
+    {
+      "zh": "3线（wing3）上塔",
+      "en": "tower",
+      "note": "老一护送过程中占领上面的塔"
+    },
+    {
+      "zh": "4线（wing4 ）保护",
+      "en": "prot/protect",
+      "note": "棋子房里面的特殊技能-保护"
+    },
+    {
+      "zh": "4线（wing4）驱散",
+      "en": "dispel",
+      "note": "棋子房特殊技能-驱散"
+    },
+    {
+      "zh": "4线（wing4）定制",
+      "en": "claim",
+      "note": "棋子房特殊技能-定制"
+    },
+    {
+      "zh": "4线（wing4）鬼手",
+      "en": "HK",
+      "note": "戴莫斯中的鬼手"
+    },
+    {
+      "zh": "5线（wing 5）老一推怪+副T",
+      "en": "push+off tank",
+      "note": ""
+    },
+    {
+      "zh": "5线（wing 5）上天",
+      "en": "g1 g2 g3",
+      "note": "g3（三天）一般是T，g2（二天）一般要拉小怪"
+    },
+    {
+      "zh": "6线（wing6）吃剑",
+      "en": "sword",
+      "note": "老一转阶段时吃剑"
+    },
+    {
+      "zh": "6线（wing6）吃盾",
+      "en": "shield",
+      "note": "老一转阶段时吃盾"
+    },
+    {
+      "zh": "6线（wing6）开门+推怪",
+      "en": "portal+pull",
+      "note": "一般这个活都是幻术干"
+    },
+    {
+      "zh": "6线（wing6）自闭",
+      "en": "kite",
+      "note": "尾王自闭"
+    },
+    {
+      "zh": "6线（wing6）母龙T",
+      "en": "main tank",
+      "note": ""
+    },
+    {
+      "zh": "6线（wing6）公龙T",
+      "en": "off tank",
+      "note": ""
+    },
+    {
+      "zh": "6线（wing6）下地",
+      "en": "lamp",
+      "note": ""
+    },
+    {
+      "zh": "7线（wing7）自闭",
+      "en": "pylon",
+      "note": "需要三个自闭，一般都是左接"
+    },
+    {
+      "zh": "95、96挑战+四级日常+推荐",
+      "en": "95 96cm + t4 daily + recs",
+      "note": ""
+    },
+    {
+      "zh": "全挑不打100",
+      "en": "cms(-100)",
+      "note": "通常是95-99的5个碎层"
+    },
+    {
+      "zh": "四级碎层",
+      "en": "T4",
+      "note": ""
+    },
+    {
+      "zh": "推荐",
+      "en": "rec",
+      "note": "一共3个推荐"
+    },
+    {
+      "zh": "不稳定碎层精华",
+      "en": "ufe",
+      "note": "挑战才给"
+    },
+    {
+      "zh": "破锋",
+      "en": "wb",
+      "note": "100挑大爹"
+    },
+    {
+      "zh": "100挑-黄球",
+      "en": "glutt",
+      "note": ""
+    },
+    {
+      "zh": "100挑-红球",
+      "en": "rage",
+      "note": ""
+    },
+    {
+      "zh": "100挑-绿球",
+      "en": "regret",
+      "note": ""
+    },
+    {
+      "zh": "100挑-蓝球",
+      "en": "despair",
+      "note": ""
+    },
+    {
+      "zh": "100挑-紫球",
+      "en": "malice",
+      "note": ""
+    },
+    {
+      "zh": "无尽回路",
+      "en": "ad infinitum",
+      "note": "碎层传奇背任务才用得到"
+    },
+    {
+      "zh": "破蔑视",
+      "en": "cc",
+      "note": ""
+    },
+    {
+      "zh": "直伤输出",
+      "en": "pdps",
+      "note": ""
+    },
+    {
+      "zh": "症状输出",
+      "en": "cdps",
+      "note": ""
+    },
+    {
+      "zh": "亭石",
+      "en": "EoD",
+      "note": "基本都这么说"
+    },
+    {
+      "zh": "巫师塔",
+      "en": "Soto",
+      "note": ""
+    },
+    {
+      "zh": "地图突破一条龙",
+      "en": "meta train",
+      "note": "出灌注的那种"
+    }
+  ]
+}

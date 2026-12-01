@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{FC5DC2B3-078C-4A35-9052-46FD90A255B5}</ProjectGuid>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType Condition="'$(TestHost)'!='true'">DynamicLibrary</ConfigurationType>
+    <ConfigurationType Condition="'$(TestHost)'=='true'">Application</ConfigurationType>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup>
+    <OutDir>$(ProjectDir)build\</OutDir>
+    <IntDir>$(OutDir)obj\release\</IntDir>
+    <IntDir Condition="'$(CaptureBridge)'=='true'">$(OutDir)obj\bridge\</IntDir>
+    <IntDir Condition="'$(TestHost)'=='true'">$(OutDir)obj\host\</IntDir>
+    <IntDir Condition="'$(TestCapture)'=='true'">$(OutDir)obj\fixture\</IntDir>
+    <IntDir Condition="'$(CaptureBridge)'=='true' and '$(TestCapture)'=='true'">$(OutDir)obj\bridge-fixture\</IntDir>
+    <TargetName>CoSChatTranslator</TargetName>
+    <TargetName Condition="'$(CaptureBridge)'=='true'">CoSChatCapture-v3</TargetName>
+    <TargetName Condition="'$(TestHost)'=='true'">ChatTranslatorTests</TargetName>
+    <TargetName Condition="'$(TestCapture)'=='true'">ChatTranslatorFixture</TargetName>
+    <TargetName Condition="'$(CaptureBridge)'=='true' and '$(TestCapture)'=='true'">CoSChatCapture-fixture</TargetName>
+    <LinkIncremental>false</LinkIncremental>
+    <ImGuiDir>$(ProjectDir)..\RotationAssistant\vendor\imgui</ImGuiDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <ConformanceMode>true</ConformanceMode>
+      <WarningLevel>Level4</WarningLevel>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <ExceptionHandling>Sync</ExceptionHandling>
+      <Optimization>MaxSpeed</Optimization>
+      <PreprocessorDefinitions>NDEBUG;WIN32_LEAN_AND_MEAN;NOMINMAX;UNICODE;_UNICODE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(OutDir)sdk;$(ImGuiDir);$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>winhttp.lib;imm32.lib;windowsapp.lib;crypt32.lib;windowscodecs.lib;ole32.lib;cabinet.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(TestHost)'=='true'">
+    <ClCompile><PreprocessorDefinitions>CHAT_TRANSLATOR_TEST_HOST;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <Link><AdditionalDependencies>d3d11.lib;dwmapi.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(TestCapture)'=='true'">
+    <ClCompile><PreprocessorDefinitions>CHAT_TRANSLATOR_TEST;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile>
+    <ResourceCompile><PreprocessorDefinitions>CHAT_TRANSLATOR_TEST;%(PreprocessorDefinitions)</PreprocessorDefinitions></ResourceCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup Condition="'$(CaptureBridge)'!='true'">
+    <ClCompile Include="Addon.cpp" Condition="'$(TestHost)'!='true'" />
+    <ClCompile Include="tests\Host.cpp" Condition="'$(TestHost)'=='true'" />
+    <ClCompile Include="tests\Preview.cpp" Condition="'$(TestHost)'=='true'" />
+    <ClCompile Include="ImeBridge.cpp" Condition="'$(TestHost)'=='true'" />
+    <ClCompile Include="Translation.cpp" />
+    <ClCompile Include="Network.cpp" />
+    <ClCompile Include="ScreenshotFrame.cpp" />
+    <ClCompile Include="ScreenshotPng.cpp" />
+    <ClCompile Include="PluginFonts.cpp" />
+    <ClCompile Include="GameChat.cpp" />
+    <ClCompile Include="$(ImGuiDir)\imgui.cpp"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
+    <ClCompile Include="$(ImGuiDir)\imgui_draw.cpp"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
+    <ClCompile Include="$(ImGuiDir)\imgui_tables.cpp"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
+    <ClCompile Include="$(ImGuiDir)\imgui_widgets.cpp"><WarningLevel>TurnOffAllWarnings</WarningLevel></ClCompile>
+    <ClCompile Include="$(ImGuiDir)\backends\imgui_impl_dx11.cpp" Condition="'$(TestHost)'=='true'">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+    <ClCompile Include="$(ImGuiDir)\backends\imgui_impl_win32.cpp" Condition="'$(TestHost)'=='true'">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup Condition="'$(CaptureBridge)'=='true'">
+    <ClCompile Include="CaptureBridge.cpp" />
+    <ClCompile Include="ImeBridge.cpp" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CaptureBridge)'!='true' and '$(TestHost)'!='true'">
+    <ResourceCompile Include="CaptureBridge.rc" />
+  </ItemGroup>
+  <Target Name="PrepareNetworkHost" BeforeTargets="ClCompile;ResourceCompile" Condition="'$(CaptureBridge)'!='true' and '$(TestHost)'!='true'">
+    <MSBuild Projects="..\TyriaAtlasBrowser\native\NetworkHost.vcxproj"
+      Properties="Configuration=$(Configuration);Platform=$(Platform);OutDir=$(OutDir)" />
+    <GetFileHash Files="$(OutDir)CoSNetwork.exe">
+      <Output TaskParameter="Hash" PropertyName="NetworkHostHash" />
+    </GetFileHash>
+    <WriteLinesToFile File="$(IntDir)NetworkHostHash.h" Lines="#define COS_NETWORK_SHA &quot;$(NetworkHostHash)&quot;"
+      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

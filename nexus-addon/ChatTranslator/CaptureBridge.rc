@@ -1,0 +1,8 @@
+#ifdef CHAT_TRANSLATOR_TEST
+101 RCDATA "build/CoSChatCapture-fixture.dll"
+#else
+101 RCDATA "build/CoSChatCapture-v3.dll"
+#endif
+102 RCDATA "../../shared/translation/slang-dictionary.runtime.json"
+103 RCDATA "link-catalog.bin"
+104 RCDATA "build/CoSNetwork.exe"
