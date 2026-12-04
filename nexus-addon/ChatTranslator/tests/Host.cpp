@@ -421,7 +421,7 @@ void TestLinks()
         "invalid embedded UTF-16 names remain copyable as links");
 }
 
-void TestPrivateFonts()
+void TestPrivateFonts(const std::filesystem::path& folder)
 {
     using Microsoft::WRL::ComPtr;
     Check(!PluginFonts::ValidDimensions(4096, 32768, 16384), "reject the exact font texture dimensions from the crash dump");
@@ -453,8 +453,20 @@ void TestPrivateFonts()
         Check(SUCCEEDED(chain->GetDevice(IID_PPV_ARGS(&device))), "get the font rendering device");
         Check(fonts.EnsureTexture(device.Get()) && fonts.Font(), "create the private font shader resource on WARP");
         const auto font = fonts.Font();
-        for (const auto character : {L'中', L'文', L'あ', L'한', L'É', L'Ж'})
+        for (const auto character : {L'中', L'文', L'あ', L'한', L'É', L'Ж', L'Я', L'ё', L'й'})
             Check(font->FindGlyphNoFallback(static_cast<ImWchar>(character)) != nullptr, "the private atlas contains supported scripts");
+        wchar_t windows[MAX_PATH]{};
+        const auto length = GetWindowsDirectoryW(windows, MAX_PATH);
+        Check(length > 0 && length < MAX_PATH, "locate the Windows fonts directory");
+        const auto fallbackDirectory = folder / L"fonts-without-msyh";
+        std::filesystem::create_directories(fallbackDirectory);
+        const auto fallback = fallbackDirectory / L"segoeui.ttf";
+        std::filesystem::copy_file(std::filesystem::path(windows) / L"Fonts" / fallback.filename(), fallback);
+        PluginFonts fallbackFonts;
+        Check(fallbackFonts.Build(fallbackDirectory) && fallbackFonts.EnsureTexture(device.Get()),
+            "build a private Segoe UI atlas when Microsoft YaHei is unavailable");
+        Check(fallbackFonts.Font()->FindGlyphNoFallback(L'Я') && fallbackFonts.Font()->FindGlyphNoFallback(L'ё')
+            && !fallbackFonts.Font()->FindGlyphNoFallback(L'中'), "render Russian without assuming Chinese glyphs are available");
         const auto texture = font->ContainerAtlas->TexID;
         Check(fonts.EnsureTexture(device.Get()) && font->ContainerAtlas->TexID == texture,
             "ordinary frames reuse the existing texture");
@@ -516,7 +528,9 @@ void TestSettings(const std::filesystem::path& file, const Provider& provider)
     Check(LoadInterfaceLanguage(languageDirectory) == InterfaceLanguage::English, "start in English without a saved selection");
     Check(SaveInterfaceLanguage(languageDirectory, InterfaceLanguage::SimplifiedChinese)
         && LoadInterfaceLanguage(languageDirectory) == InterfaceLanguage::SimplifiedChinese, "honor a saved Chinese selection");
-    { std::ofstream invalid(languageDirectory / kInterfaceLanguageFile); invalid << "zh-CN garbage"; }
+    Check(SaveInterfaceLanguage(languageDirectory, InterfaceLanguage::Russian)
+        && LoadInterfaceLanguage(languageDirectory) == InterfaceLanguage::Russian, "honor a saved Russian selection");
+    { std::ofstream invalid(languageDirectory / kInterfaceLanguageFile); invalid << "ru garbage"; }
     Check(LoadInterfaceLanguage(languageDirectory) == InterfaceLanguage::English, "fall back to English for malformed language settings");
     for (const char* invalid : {"http://example.com/v1", "https://x@y.test/v1", "https://example.test/v1?q=x",
          "https://example.test/v1#x", "https:example.test", "http://127.0.0.2/v1"}) {
@@ -2270,8 +2284,8 @@ void TestAddon(const wchar_t* dll, const std::filesystem::path& folder, const st
     const auto chooseInterfaceLanguage = [&](int index) {
         Click({sliderX, start.y + step * 3 + controlHeight * 0.5f}, 0, true);
         const auto choices = Frame(true, true);
-        Check(choices.find("简体中文") != std::string::npos && choices.find("English") != std::string::npos,
-            "show both interface languages using their native names");
+        Check(choices.find("简体中文") != std::string::npos && choices.find("English") != std::string::npos
+            && choices.find("Русский") != std::string::npos, "show all three interface languages using their native names");
         const auto& popups = ImGui::GetCurrentContext()->OpenPopupStack;
         Check(popups.Size == 1 && popups.back().Window, "open the interface-language selector");
         const auto* menu = popups.back().Window;
@@ -2296,6 +2310,22 @@ void TestAddon(const wchar_t* dll, const std::filesystem::path& folder, const st
     onScreenshotKey("", false);
     RenderUntil("Drag to select text in the captured frame.");
     io.KeyMap[ImGuiKey_Escape] = VK_ESCAPE;
+    io.KeysDown[VK_ESCAPE] = true;
+    Frame();
+    io.KeysDown[VK_ESCAPE] = false;
+    Frame();
+    chooseInterfaceLanguage(2);
+    Check(LoadInterfaceLanguage(folder) == InterfaceLanguage::Russian, "save the Russian selection immediately");
+    const auto russianOptions = Frame(true, true);
+    Check(russianOptions.find("Язык интерфейса") != std::string::npos && russianOptions.find("Ключ API") != std::string::npos,
+        "show Russian settings immediately");
+    const auto russianOverlay = Frame(true);
+    Check(russianOverlay.find("Отправить перевод") != std::string::npos
+        && russianOverlay.find("Китайский (упр.)") != std::string::npos
+        && russianOverlay.find("Can someone link the nearest waypoint?") != std::string::npos,
+        "show Russian controls without changing the selected translation target or chat history");
+    onScreenshotKey("", false);
+    RenderUntil("Выделите на снимке область с текстом.");
     io.KeysDown[VK_ESCAPE] = true;
     Frame();
     io.KeysDown[VK_ESCAPE] = false;
@@ -2375,11 +2405,11 @@ void TestAddon(const wchar_t* dll, const std::filesystem::path& folder, const st
         const auto view = RenderUntil("Fresh session message.");
         if (cycle == 0) {
             checkDisplay();
-            Check(view.find("Write a message") != std::string::npos && view.find("Send original") == std::string::npos,
-                "restore the interface language and compact layout after reloading the DLL");
+            Check(view.find("Написать сообщение") != std::string::npos && view.find("Отправить оригинал") == std::string::npos,
+                "restore Russian and the compact layout after reloading the DLL");
             chooseInterfaceLanguage(0);
             Check(LoadInterfaceLanguage(folder) == InterfaceLanguage::SimplifiedChinese
-                && Frame(true).find("写消息") != std::string::npos, "switch back to Chinese from English settings");
+                && Frame(true).find("写消息") != std::string::npos, "switch back to Chinese from Russian settings");
         }
         Check(view.find("stale-from-old-session") == std::string::npos && view.find("after-shutdown") == std::string::npos
             && view.find("Can someone link") == std::string::npos, "old callbacks and history never enter the new session");
@@ -2520,9 +2550,9 @@ int wmain(int argc, wchar_t** argv)
         Check(argc == 5 || argc == 6, "expected release DLL, fixture DLL, temporary directory and mock URL");
         TestEvents();
         TestIme();
-        TestPrivateFonts();
-        TestLinks();
         const std::filesystem::path folder = argv[3];
+        TestPrivateFonts(folder);
+        TestLinks();
         Provider provider{Utf8(argv[4]), "test-model", "local-test-key"};
         Check(ValidateProvider(provider), "validate the full test endpoint");
         TestSettings(folder / "provider.dat", provider);

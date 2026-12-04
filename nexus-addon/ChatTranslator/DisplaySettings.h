@@ -23,7 +23,7 @@ inline bool SaveDisplayPreference(const std::filesystem::path& directory, const 
     return file && MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 }
 
-enum class InterfaceLanguage { SimplifiedChinese, English };
+enum class InterfaceLanguage { SimplifiedChinese, English, Russian };
 inline constexpr auto kInterfaceLanguageFile = L"interface-language.txt";
 
 inline InterfaceLanguage LoadInterfaceLanguage(const std::filesystem::path& directory)
@@ -31,9 +31,12 @@ inline InterfaceLanguage LoadInterfaceLanguage(const std::filesystem::path& dire
     if (!directory.empty()) {
         std::ifstream file(directory / kInterfaceLanguageFile);
         std::string code;
-        if (file >> code && code == "zh-CN") {
+        if (file >> code) {
             file >> std::ws;
-            if (file.eof()) return InterfaceLanguage::SimplifiedChinese;
+            if (file.eof()) {
+                if (code == "zh-CN") return InterfaceLanguage::SimplifiedChinese;
+                if (code == "ru") return InterfaceLanguage::Russian;
+            }
         }
     }
     return InterfaceLanguage::English;
@@ -41,7 +44,12 @@ inline InterfaceLanguage LoadInterfaceLanguage(const std::filesystem::path& dire
 
 inline bool SaveInterfaceLanguage(const std::filesystem::path& directory, InterfaceLanguage language)
 {
-    return SaveDisplayPreference(directory, kInterfaceLanguageFile, language == InterfaceLanguage::English ? "en" : "zh-CN");
+    switch (language) {
+    case InterfaceLanguage::SimplifiedChinese: return SaveDisplayPreference(directory, kInterfaceLanguageFile, "zh-CN");
+    case InterfaceLanguage::English: return SaveDisplayPreference(directory, kInterfaceLanguageFile, "en");
+    case InterfaceLanguage::Russian: return SaveDisplayPreference(directory, kInterfaceLanguageFile, "ru");
+    }
+    return false;
 }
 
 struct DisplayPercent {

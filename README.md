@@ -7,7 +7,7 @@
 
 ## 从源码构建
 
-当前源码版本为 **v0.5.34**。构建需要 Visual Studio 的 v145 x64 C++ 工具链、Windows SDK 和 PowerShell。回归测试另需 Node.js。从仓库根目录运行：
+当前源码版本为 **v0.5.35**。构建需要 Visual Studio 的 v145 x64 C++ 工具链、Windows SDK 和 PowerShell。回归测试另需 Node.js。从仓库根目录运行：
 
     ./nexus-addon/ChatTranslator/build.ps1 -Test
 

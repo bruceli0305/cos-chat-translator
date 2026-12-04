@@ -1,5 +1,4 @@
 #include "PluginFonts.h"
-#include <filesystem>
 
 namespace chat {
 bool PluginFonts::ValidDimensions(int width, int height, UINT limit)
@@ -14,18 +13,24 @@ bool PluginFonts::Build()
     wchar_t windows[MAX_PATH]{};
     const auto length = GetWindowsDirectoryW(windows, MAX_PATH);
     if (!length || length >= MAX_PATH) return false;
-    const auto root = std::filesystem::path(windows) / L"Fonts";
+    return Build(std::filesystem::path(windows) / L"Fonts");
+}
+
+bool PluginFonts::Build(const std::filesystem::path& root)
+{
+    Reset();
     const auto chinese = root / L"msyh.ttc";
     const auto korean = root / L"malgun.ttf";
     std::error_code error;
-    if (!std::filesystem::is_regular_file(chinese, error)) return false;
+    const auto primary = std::filesystem::is_regular_file(chinese, error) ? chinese : root / L"segoeui.ttf";
+    if (!std::filesystem::is_regular_file(primary, error)) return false;
     atlas_ = std::make_unique<ImFontAtlas>();
     atlas_->TexDesiredWidth = 4096;
     ImFontConfig config;
     config.OversampleH = config.OversampleV = 1;
     // These ranges belong only to this atlas; never publish them to Nexus localization.
     static constexpr ImWchar ranges[]{0x20, 0x052f, 0x2000, 0x206f, 0x3000, 0x30ff, 0x3400, 0x9fff, 0xff00, 0xffef, 0};
-    font_ = atlas_->AddFontFromFileTTF(chinese.string().c_str(), 16, &config, ranges);
+    font_ = atlas_->AddFontFromFileTTF(primary.string().c_str(), 16, &config, ranges);
     if (!font_) { Reset(); return false; }
     if (std::filesystem::is_regular_file(korean, error)) {
         static constexpr ImWchar hangul[]{0x1100, 0x11ff, 0x3130, 0x318f, 0xac00, 0xd7a3, 0};

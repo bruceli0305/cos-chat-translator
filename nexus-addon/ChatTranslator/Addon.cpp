@@ -239,9 +239,19 @@ bool removeKey = false;
 enum class SettingsStatus { None, Saved, Invalid, KeyRequired, InvalidKey, WriteFailed };
 SettingsStatus settingsStatus = SettingsStatus::None;
 
-const char* Label(const char* en, const char* zh)
+bool HasInterfaceGlyph(ImWchar codepoint)
 {
-    return interfaceLanguage == InterfaceLanguage::SimplifiedChinese && font.load() ? zh : en;
+    const auto* typeface = font.load();
+    return typeface && typeface->FindGlyphNoFallback(codepoint);
+}
+
+const char* Label(const char* en, const char* zh, const char* ru)
+{
+    switch (interfaceLanguage) {
+    case InterfaceLanguage::SimplifiedChinese: return HasInterfaceGlyph(L'中') ? zh : en;
+    case InterfaceLanguage::Russian: return HasInterfaceGlyph(L'Я') ? ru : en;
+    default: return en;
+    }
 }
 
 bool ContainsHangul(std::string_view utf8)
@@ -397,7 +407,7 @@ void CaptureScreenshotFrame()
     CloseScreenshot();
     screenshotFrame.Reset();
     if (api->GUI_SendAlert)
-        api->GUI_SendAlert(Label("Could not capture this game frame.", "截图失败，无法抓取当前画面。"));
+        api->GUI_SendAlert(Label("Could not capture this game frame.", "截图失败，无法抓取当前画面。", "Не удалось сделать снимок экрана игры."));
 }
 
 void UpdateScreenshotResults()
@@ -500,33 +510,36 @@ const char* FailureLabel(Failure failure)
 {
     switch (failure) {
     case Failure::Cancelled: return "";
-    case Failure::Configuration: return Label("Check the AI settings.", "检查 AI 设置。");
-    case Failure::Network: return Label("Could not connect to or send to the AI service.", "无法连接 AI 服务或发送请求。");
-    case Failure::NetworkHelper: return Label("The network helper failed. Retry the translation.", "网络助手运行失败，请重试翻译。");
-    case Failure::Timeout: return Label("Timed out waiting for the AI response.", "等待 AI 返回超时。");
-    case Failure::GatewayTimeout: return Label("The AI gateway timed out (HTTP 504).", "AI 网关返回超时（HTTP 504）。");
+    case Failure::Configuration: return Label("Check the AI settings.", "检查 AI 设置。", "Проверьте настройки ИИ.");
+    case Failure::Network: return Label("Could not connect to or send to the AI service.", "无法连接 AI 服务或发送请求。", "Не удалось подключиться к сервису ИИ или отправить запрос.");
+    case Failure::NetworkHelper: return Label("The network helper failed. Retry the translation.", "网络助手运行失败，请重试翻译。", "Ошибка сетевого помощника. Повторите перевод.");
+    case Failure::Timeout: return Label("Timed out waiting for the AI response.", "等待 AI 返回超时。", "Истекло время ожидания ответа ИИ.");
+    case Failure::GatewayTimeout: return Label("The AI gateway timed out (HTTP 504).", "AI 网关返回超时（HTTP 504）。", "Шлюз ИИ не ответил вовремя (HTTP 504).");
     case Failure::Authentication: return Label("Authentication failed (HTTP 401). Check the API key.",
-        "认证失败（HTTP 401），请检查 API 密钥。");
+        "认证失败（HTTP 401），请检查 API 密钥。",
+        "Ошибка авторизации (HTTP 401). Проверьте ключ API.");
     case Failure::Forbidden: return Label("Access denied (HTTP 403). Check gateway permissions and model access.",
-        "网关拒绝访问（HTTP 403），请检查权限和模型分组。");
-    case Failure::RateLimited: return Label("Rate limited. Retry later.", "请求限流，稍后重试。");
-    case Failure::Http: return Label("The AI service returned an error.", "AI 服务返回错误。");
-    case Failure::WebPage: return Label("Received a web page. Check the full API URL.", "接口返回了网页，请检查完整接口地址。");
-    case Failure::Response: return Label("Invalid translation response.", "翻译响应无效。");
+        "网关拒绝访问（HTTP 403），请检查权限和模型分组。",
+        "Доступ запрещён (HTTP 403). Проверьте разрешения шлюза и доступ к модели.");
+    case Failure::RateLimited: return Label("Rate limited. Retry later.", "请求限流，稍后重试。", "Слишком много запросов. Повторите позже.");
+    case Failure::Http: return Label("The AI service returned an error.", "AI 服务返回错误。", "Сервис ИИ вернул ошибку.");
+    case Failure::WebPage: return Label("Received a web page. Check the full API URL.", "接口返回了网页，请检查完整接口地址。", "Получена веб-страница. Проверьте полный URL API.");
+    case Failure::Response: return Label("Invalid translation response.", "翻译响应无效。", "Некорректный ответ сервиса перевода.");
     case Failure::NotTranslation: return Label("The model replied instead of translating. Retry or change the model.",
-        "模型未按要求返回译文，请重试或更换模型。");
-    case Failure::ScreenshotEncoding: return Label("Could not encode the screenshot.", "截图编码失败。");
+        "模型未按要求返回译文，请重试或更换模型。",
+        "Модель ответила вместо перевода. Повторите запрос или смените модель.");
+    case Failure::ScreenshotEncoding: return Label("Could not encode the screenshot.", "截图编码失败。", "Не удалось обработать снимок экрана.");
     case Failure::ScreenshotRejected:
-        return Label("Image request rejected. Check the vision model.", "图片请求被拒绝，请核对模型是否支持图片。");
-    case Failure::Refused: return Label("The provider declined this translation.", "模型拒绝了这条翻译。");
-    case Failure::ScreenshotEmpty: return Label("No readable text in the selected area.", "选区识别不到文字。");
+        return Label("Image request rejected. Check the vision model.", "图片请求被拒绝，请核对模型是否支持图片。", "Запрос с изображением отклонён. Проверьте, поддерживает ли модель изображения.");
+    case Failure::Refused: return Label("The provider declined this translation.", "模型拒绝了这条翻译。", "Сервис отказался переводить этот текст.");
+    case Failure::ScreenshotEmpty: return Label("No readable text in the selected area.", "选区识别不到文字。", "В выбранной области не найден читаемый текст.");
     default: return "";
     }
 }
 
 void DrawCustomProviderSettings()
 {
-    ImGui::TextUnformatted(Label("API format", "接口类型"));
+    ImGui::TextUnformatted(Label("API format", "接口类型", "Формат API"));
     ImGui::SetNextItemWidth(-1);
     if (ImGui::BeginCombo("##ApiFormat", kApiOptions[static_cast<size_t>(formatInput)].label)) {
         for (size_t index = 0; index < kApiOptions.size(); ++index) {
@@ -535,19 +548,19 @@ void DrawCustomProviderSettings()
         }
         ImGui::EndCombo();
     }
-    ImGui::TextUnformatted(Label("Full API URL", "完整接口地址"));
+    ImGui::TextUnformatted(Label("Full API URL", "完整接口地址", "Полный URL API"));
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##Endpoint", kApiOptions[static_cast<size_t>(formatInput)].example,
         endpointInput.data(), endpointInput.size());
-    ImGui::TextUnformatted(Label("Model", "模型"));
+    ImGui::TextUnformatted(Label("Model", "模型", "Модель"));
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##Model", Label("Model name", "模型名称"), modelInput.data(), modelInput.size());
-    ImGui::TextUnformatted(Label("Screenshot model", "截图模型"));
+    ImGui::InputTextWithHint("##Model", Label("Model name", "模型名称", "Название модели"), modelInput.data(), modelInput.size());
+    ImGui::TextUnformatted(Label("Screenshot model", "截图模型", "Модель для снимков экрана"));
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##ScreenshotModel", Label("Blank uses the chat model", "留空使用聊天模型"),
+    ImGui::InputTextWithHint("##ScreenshotModel", Label("Blank uses the chat model", "留空使用聊天模型", "Если пусто, используется модель чата"),
         screenshotModelInput.data(), screenshotModelInput.size());
     if (formatInput == ApiFormat::ClaudeMessages)
-        ImGui::Checkbox(Label("Use Bearer authentication", "使用 Bearer 认证"), &claudeBearerInput);
+        ImGui::Checkbox(Label("Use Bearer authentication", "使用 Bearer 认证", "Использовать авторизацию Bearer"), &claudeBearerInput);
 }
 
 void DrawSettings()
@@ -573,8 +586,8 @@ void DrawSettings()
         officialProviderInput = FindOfficialProvider(provider);
         settingsInitialized = true;
     }
-    ImGui::TextUnformatted(Label("AI provider", "AI 服务商"));
-    const auto* custom = Label("Custom", "自定义");
+    ImGui::TextUnformatted(Label("AI provider", "AI 服务商", "Сервис ИИ"));
+    const auto* custom = Label("Custom", "自定义", "Другой сервис");
     ImGui::SetNextItemWidth(-1);
     const auto* previous = officialProviderInput;
     if (ImGui::BeginCombo("##ProviderPreset", previous ? previous->label : custom)) {
@@ -592,17 +605,17 @@ void DrawSettings()
     if (officialProviderInput) ImGui::TextDisabled("%s", officialProviderInput->model);
     else DrawCustomProviderSettings();
 
-    ImGui::TextUnformatted(Label("API key", "API 密钥"));
+    ImGui::TextUnformatted(Label("API key", "API 密钥", "Ключ API"));
     ImGui::SetNextItemWidth(-1);
     const auto* selectedEndpoint = officialProviderInput ? officialProviderInput->endpoint : endpointInput.data();
     const bool hasStoredKey = !provider.apiKey.empty() && provider.endpoint == selectedEndpoint;
     ImGui::InputTextWithHint("##Key",
-        hasStoredKey ? Label("Stored. Enter to replace", "已保存，填写可替换")
-        : officialProviderInput ? Label("Paste your API key", "粘贴 API 密钥")
-        : Label("If required by the service", "服务要求时填写"),
+        hasStoredKey ? Label("Stored. Enter to replace", "已保存，填写可替换", "Ключ сохранён. Введите новый для замены")
+        : officialProviderInput ? Label("Paste your API key", "粘贴 API 密钥", "Вставьте ключ API")
+        : Label("If required by the service", "服务要求时填写", "Если этого требует сервис"),
         keyInput.data(), keyInput.size(), ImGuiInputTextFlags_Password);
-    if (hasStoredKey && !officialProviderInput) ImGui::Checkbox(Label("Remove stored key", "清除已保存密钥"), &removeKey);
-    if (ImGui::Button(Label("Save settings", "保存设置"))) {
+    if (hasStoredKey && !officialProviderInput) ImGui::Checkbox(Label("Remove stored key", "清除已保存密钥", "Удалить сохранённый ключ"), &removeKey);
+    if (ImGui::Button(Label("Save settings", "保存设置", "Сохранить настройки"))) {
         Provider next = officialProviderInput ? officialProviderInput->MakeConfig()
             : Provider{endpointInput.data(), modelInput.data(), {}, formatInput, claudeBearerInput,
                 false, screenshotModelInput.data()};
@@ -627,28 +640,29 @@ void DrawSettings()
             }
         }
     }
-    if (settingsStatus == SettingsStatus::Saved) ImGui::TextDisabled("%s", Label("Saved", "已保存"));
+    if (settingsStatus == SettingsStatus::Saved) ImGui::TextDisabled("%s", Label("Saved", "已保存", "Сохранено"));
     if (settingsStatus == SettingsStatus::Invalid)
         ImGui::TextWrapped("%s", Label("Enter a model and the full HTTPS API URL (or http://127.0.0.1).",
-            "请填写模型与完整 HTTPS 接口地址（或 http://127.0.0.1）。"));
+            "请填写模型与完整 HTTPS 接口地址（或 http://127.0.0.1）。",
+            "Укажите модель и полный URL API (HTTPS или http://127.0.0.1)."));
     if (settingsStatus == SettingsStatus::KeyRequired)
-        ImGui::TextWrapped("%s", Label("Enter an API key for this provider.", "请填写该服务商的 API 密钥。"));
+        ImGui::TextWrapped("%s", Label("Enter an API key for this provider.", "请填写该服务商的 API 密钥。", "Введите ключ API для этого сервиса."));
     if (settingsStatus == SettingsStatus::InvalidKey)
-        ImGui::TextWrapped("%s", Label("Check the API key for spaces or line breaks.", "请检查 API 密钥中是否有空格或换行。"));
+        ImGui::TextWrapped("%s", Label("Check the API key for spaces or line breaks.", "请检查 API 密钥中是否有空格或换行。", "Проверьте, нет ли в ключе API пробелов или переносов строк."));
     if (settingsStatus == SettingsStatus::WriteFailed)
-        ImGui::TextWrapped("%s", Label("Could not save settings.", "无法保存设置。"));
+        ImGui::TextWrapped("%s", Label("Could not save settings.", "无法保存设置。", "Не удалось сохранить настройки."));
 }
 
 void DrawGlossarySettings()
 {
     if (glossaryDirectory.empty()) {
-        ImGui::TextWrapped("%s", Label("Nexus did not provide a plugin data directory.", "Nexus 未提供插件数据目录。"));
+        ImGui::TextWrapped("%s", Label("Nexus did not provide a plugin data directory.", "Nexus 未提供插件数据目录。", "Nexus не предоставил папку для данных плагина."));
         return;
     }
     const auto defaultDirectory = settingsFile.parent_path();
-    ImGui::TextUnformatted(Label("Glossary directory", "词库目录"));
+    ImGui::TextUnformatted(Label("Glossary directory", "词库目录", "Папка словаря"));
     ImGui::SetNextItemWidth(-1);
-    const auto* defaultHint = Label("Default: <Game>\\addons\\ChatTranslator", "默认：<游戏目录>\\addons\\ChatTranslator");
+    const auto* defaultHint = Label("Default: <Game>\\addons\\ChatTranslator", "默认：<游戏目录>\\addons\\ChatTranslator", "По умолчанию: <Игра>\\addons\\ChatTranslator");
     if (ImGui::InputTextWithHint("##GlossaryDirectory", defaultHint, glossaryDirectoryInput.data(), glossaryDirectoryInput.size()))
         glossaryStatus = GlossaryStatus::None;
     const auto saveDirectory = [&](const std::filesystem::path& directory) {
@@ -658,7 +672,7 @@ void DrawGlossarySettings()
             glossaryStatus = GlossaryStatus::None;
         } else glossaryStatus = GlossaryStatus::SaveFailed;
     };
-    if (ImGui::Button(Label("Save directory###SaveGlossaryDirectory", "保存目录###SaveGlossaryDirectory"))) {
+    if (ImGui::Button(Label("Save directory###SaveGlossaryDirectory", "保存目录###SaveGlossaryDirectory", "Сохранить папку###SaveGlossaryDirectory"))) {
         std::string_view directoryText(glossaryDirectoryInput.data());
         if (directoryText.size() >= 2 && directoryText.front() == '"' && directoryText.back() == '"') {
             directoryText.remove_prefix(1);
@@ -673,10 +687,10 @@ void DrawGlossarySettings()
         else saveDirectory(directory);
     }
     ImGui::SameLine();
-    if (ImGui::Button(Label("Restore default###RestoreGlossaryDirectory", "恢复默认###RestoreGlossaryDirectory")))
+    if (ImGui::Button(Label("Restore default###RestoreGlossaryDirectory", "恢复默认###RestoreGlossaryDirectory", "Восстановить по умолчанию###RestoreGlossaryDirectory")))
         saveDirectory(defaultDirectory);
     ImGui::SameLine();
-    if (ImGui::Button(Label("Open folder###OpenGlossaryFolder", "打开文件夹###OpenGlossaryFolder"))) {
+    if (ImGui::Button(Label("Open folder###OpenGlossaryFolder", "打开文件夹###OpenGlossaryFolder", "Открыть папку###OpenGlossaryFolder"))) {
         std::error_code error;
         std::filesystem::create_directories(glossaryDirectory, error);
         glossaryStatus = !error && reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", glossaryDirectory.c_str(),
@@ -685,8 +699,9 @@ void DrawGlossarySettings()
     ImGui::Spacing();
     ImGui::TextWrapped("%s", Label(
         "Keep one term per line in a UTF-8 text file. Save your edits to use them in the next translation.",
-        "用 UTF-8 文本整理词库，推荐每行一条。保存后，下次翻译就会使用新内容。"));
-    ImGui::TextDisabled("%s", Label("Example: qheal = quickness healer", "示例：qheal = 急速治疗"));
+        "用 UTF-8 文本整理词库，推荐每行一条。保存后，下次翻译就会使用新内容。",
+        "Записывайте по одному термину на строку в текстовом файле UTF-8. Сохраните файл, чтобы применить изменения при следующем переводе."));
+    ImGui::TextDisabled("%s", Label("Example: qheal = quickness healer", "示例：qheal = 急速治疗", "Пример: qheal = целитель с быстротой"));
     const auto path = glossaryDirectory / kLocalGlossaryFilename;
     const auto filename = glossaryDirectory == defaultDirectory ? std::string("addons\\ChatTranslator\\glossary.txt") : Utf8(path.native());
     ImGui::TextWrapped("%s", filename.c_str());
@@ -694,15 +709,15 @@ void DrawGlossarySettings()
     std::error_code error;
     const auto size = std::filesystem::file_size(path, error);
     if (error == std::errc::no_such_file_or_directory)
-        ImGui::TextDisabled("%s", Label("No personal glossary yet.", "尚未创建个人词库。"));
+        ImGui::TextDisabled("%s", Label("No personal glossary yet.", "尚未创建个人词库。", "Личного словаря пока нет."));
     else if (error)
-        ImGui::TextDisabled("%s", Label("Could not read the glossary file.", "无法读取词库文件。"));
+        ImGui::TextDisabled("%s", Label("Could not read the glossary file.", "无法读取词库文件。", "Не удалось прочитать файл словаря."));
     else if (size > kLocalGlossaryMaxBytes)
-        ImGui::TextWrapped("%s", Label("The glossary exceeds 64 KB. Reduce its size to use it.", "词库超过 64 KB，请缩减后再使用。"));
+        ImGui::TextWrapped("%s", Label("The glossary exceeds 64 KB. Reduce its size to use it.", "词库超过 64 KB，请缩减后再使用。", "Файл словаря больше 64 КБ. Уменьшите его размер."));
     else
-        ImGui::TextDisabled("%s", size ? Label("Glossary file found.", "已找到词库文件。") : Label("Glossary is empty.", "词库为空。"));
+        ImGui::TextDisabled("%s", size ? Label("Glossary file found.", "已找到词库文件。", "Файл словаря найден.") : Label("Glossary is empty.", "词库为空。", "Словарь пуст."));
 
-    if (ImGui::Button(Label("Create or edit glossary###EditGlossary", "创建或编辑词库###EditGlossary"))) {
+    if (ImGui::Button(Label("Create or edit glossary###EditGlossary", "创建或编辑词库###EditGlossary", "Создать или изменить словарь###EditGlossary"))) {
         error.clear();
         std::filesystem::create_directories(path.parent_path(), error);
         auto ready = !error;
@@ -715,13 +730,14 @@ void DrawGlossarySettings()
             ? GlossaryStatus::None : GlossaryStatus::OpenFailed;
     }
     if (glossaryStatus == GlossaryStatus::InvalidDirectory)
-        ImGui::TextWrapped("%s", Label("Enter an absolute folder path.", "请输入有效的文件夹绝对路径。"));
+        ImGui::TextWrapped("%s", Label("Enter an absolute folder path.", "请输入有效的文件夹绝对路径。", "Введите полный путь к папке."));
     else if (glossaryStatus == GlossaryStatus::SaveFailed)
-        ImGui::TextWrapped("%s", Label("Could not save the glossary directory.", "无法保存词库目录。"));
+        ImGui::TextWrapped("%s", Label("Could not save the glossary directory.", "无法保存词库目录。", "Не удалось сохранить папку словаря."));
     else if (glossaryStatus == GlossaryStatus::OpenFailed)
-        ImGui::TextWrapped("%s", Label("Could not open the selected folder or glossary.", "无法打开所选文件夹或词库。"));
+        ImGui::TextWrapped("%s", Label("Could not open the selected folder or glossary.", "无法打开所选文件夹或词库。", "Не удалось открыть выбранную папку или словарь."));
     ImGui::TextWrapped("%s", Label("The glossary is included in requests to your configured AI provider (up to 64 KB).",
-        "词库会随翻译请求发送给已配置的 AI 服务商，文件上限为 64 KB。"));
+        "词库会随翻译请求发送给已配置的 AI 服务商，文件上限为 64 KB。",
+        "Словарь размером до 64 КБ отправляется выбранному сервису ИИ вместе с запросом."));
 }
 
 std::string ShortcutText(uint16_t shortcut)
@@ -740,16 +756,16 @@ std::string ShortcutText(uint16_t shortcut)
 void DrawShortcutSettings()
 {
     if (!shortcutInputRegistered) {
-        ImGui::TextWrapped("%s", Label("Manage shortcuts in Nexus > Keybinds.", "请在 Nexus 的按键绑定中设置快捷键。"));
+        ImGui::TextWrapped("%s", Label("Manage shortcuts in Nexus > Keybinds.", "请在 Nexus 的按键绑定中设置快捷键。", "Настройте сочетания клавиш в Nexus > Keybinds."));
         return;
     }
-    const char* actions[]{Label("Show / hide chat translator", "显示／隐藏聊天翻译"), Label("Screenshot translation", "截图翻译")};
+    const char* actions[]{Label("Show / hide chat translator", "显示／隐藏聊天翻译", "Показать или скрыть переводчик"), Label("Screenshot translation", "截图翻译", "Перевод снимка экрана")};
     for (size_t i = 0; i < shortcutDraft.size(); ++i) {
         ImGui::PushID(static_cast<int>(i));
         ImGui::TextUnformatted(actions[i]);
         auto& shortcut = shortcutDraft[i];
         bool custom = shortcut != 0;
-        if (ImGui::Checkbox(Label("Use a custom shortcut###CustomShortcut", "自定义快捷键###CustomShortcut"), &custom)) {
+        if (ImGui::Checkbox(Label("Use a custom shortcut###CustomShortcut", "自定义快捷键###CustomShortcut", "Использовать своё сочетание###CustomShortcut"), &custom)) {
             shortcut = custom ? kCustomDefaultShortcuts[i] : 0;
             shortcutStatus = ShortcutStatus::None;
         }
@@ -759,10 +775,10 @@ void DrawShortcutSettings()
             const auto key = static_cast<uint16_t>(shortcut & 0xff);
             ImGui::SetNextItemWidth(std::min(170.0f, width * 0.65f));
             const auto modifierText = ShortcutText(modifiers);
-            if (ImGui::BeginCombo("##Modifiers", modifiers ? modifierText.c_str() : Label("No modifiers", "无修饰键"))) {
+            if (ImGui::BeginCombo("##Modifiers", modifiers ? modifierText.c_str() : Label("No modifiers", "无修饰键", "Без модификаторов"))) {
                 for (uint16_t mods = 0; mods <= 0x700; mods += 0x100) {
                     const auto text = ShortcutText(mods);
-                    if (ImGui::Selectable(mods ? text.c_str() : Label("No modifiers", "无修饰键"), mods == modifiers)) {
+                    if (ImGui::Selectable(mods ? text.c_str() : Label("No modifiers", "无修饰键", "Без модификаторов"), mods == modifiers)) {
                         shortcut = mods | key;
                         shortcutStatus = ShortcutStatus::None;
                     }
@@ -784,13 +800,13 @@ void DrawShortcutSettings()
                 ImGui::EndCombo();
             }
         } else {
-            ImGui::TextDisabled("%s %s", Label("Managed by Nexus. Default", "由 Nexus 管理。默认"),
+            ImGui::TextDisabled("%s %s", Label("Managed by Nexus. Default", "由 Nexus 管理。默认", "Настраивается в Nexus. По умолчанию"),
                 ShortcutText(kCustomDefaultShortcuts[i]).c_str());
         }
         ImGui::PopID();
         ImGui::Spacing();
     }
-    if (ImGui::Button(Label("Save shortcuts###SaveShortcuts", "保存快捷键###SaveShortcuts"))) {
+    if (ImGui::Button(Label("Save shortcuts###SaveShortcuts", "保存快捷键###SaveShortcuts", "Сохранить сочетания###SaveShortcuts"))) {
         if (!ValidShortcuts(shortcutDraft)) shortcutStatus = ShortcutStatus::Duplicate;
         else if (!SaveDisplayPreference(settingsFile.parent_path(), kShortcutFile,
             std::to_string(shortcutDraft[0]) + " " + std::to_string(shortcutDraft[1]))) shortcutStatus = ShortcutStatus::SaveFailed;
@@ -800,11 +816,11 @@ void DrawShortcutSettings()
         }
     }
     if (shortcutStatus == ShortcutStatus::Duplicate)
-        ImGui::TextWrapped("%s", Label("Choose different shortcuts for the two actions.", "请为两个操作设置不同的快捷键。"));
+        ImGui::TextWrapped("%s", Label("Choose different shortcuts for the two actions.", "请为两个操作设置不同的快捷键。", "Назначьте разные сочетания для этих двух действий."));
     else if (shortcutStatus == ShortcutStatus::SaveFailed)
-        ImGui::TextWrapped("%s", Label("Could not save shortcuts.", "无法保存快捷键。"));
+        ImGui::TextWrapped("%s", Label("Could not save shortcuts.", "无法保存快捷键。", "Не удалось сохранить сочетания клавиш."));
     else if (shortcutStatus == ShortcutStatus::Saved)
-        ImGui::TextUnformatted(Label("Shortcuts saved.", "快捷键已保存。"));
+        ImGui::TextUnformatted(Label("Shortcuts saved.", "快捷键已保存。", "Сочетания клавиш сохранены."));
 }
 
 void DrawOptions()
@@ -814,11 +830,12 @@ void DrawOptions()
     shortcutTextInput = ImGui::GetIO().WantTextInput;
     const FontScope text;
     ImGui::PushID(kAddonName);
-    if (ImGui::Button(Label("Open chat translator", "显示聊天翻译窗口"))) toggle = !visible;
+    if (ImGui::Button(Label("Open chat translator", "显示聊天翻译窗口", "Открыть переводчик"))) toggle = !visible;
     ImGui::SameLine();
     const auto* chatBindHint = Label("In Nexus, open Keybinds and select the Guild Wars 2 tab. Set or import the Show/Hide Chat bind.",
-        "在 Nexus 的按键绑定中打开 Guild Wars 2 标签页，设置或导入「显示／隐藏聊天」快捷键。");
-    if (ImGui::Button(Label("Toggle game chat", "显示／隐藏游戏聊天框"))) {
+        "在 Nexus 的按键绑定中打开 Guild Wars 2 标签页，设置或导入「显示／隐藏聊天」快捷键。",
+        "В Nexus откройте Keybinds и выберите вкладку Guild Wars 2. Назначьте или импортируйте сочетание для Show/Hide Chat.");
+    if (ImGui::Button(Label("Toggle game chat", "显示／隐藏游戏聊天框", "Показать или скрыть игровой чат"))) {
         if (api->GameBinds_IsBound && api->GameBinds_InvokeAsync && api->GameBinds_IsBound(GB_UiChatToggle))
             api->GameBinds_InvokeAsync(GB_UiChatToggle, 50);
         else if (api->GUI_SendAlert) api->GUI_SendAlert(chatBindHint);
@@ -829,38 +846,43 @@ void DrawOptions()
         ImGui::TextUnformatted(chatBindHint);
         ImGui::Spacing();
         ImGui::TextUnformatted(Label("To keep chat hidden, open Dynamic HUD in the game options and set Chat Panel to Never Show.",
-            "要始终隐藏聊天框，请在游戏选项中打开「动态 HUD」，将「聊天面板」设为「从不显示」。"));
+            "要始终隐藏聊天框，请在游戏选项中打开「动态 HUD」，将「聊天面板」设为「从不显示」。",
+            "Чтобы скрыть чат постоянно, откройте Dynamic HUD в настройках игры и установите для Chat Panel значение Never Show."));
         ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
     }
-    if (ImGui::SliderInt(Label("Background transparency", "背景透明度"), &backgroundTransparency,
+    if (ImGui::SliderInt(Label("Background transparency", "背景透明度", "Прозрачность фона"), &backgroundTransparency,
         kBackgroundTransparency.minimum, kBackgroundTransparency.maximum, "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
         kBackgroundTransparency.Save(settingsFile.parent_path(), backgroundTransparency);
     }
     auto scale = textScale;
-    if (ImGui::SliderInt(Label("Text size", "字号"), &scale, kTextScale.minimum, kTextScale.maximum,
+    if (ImGui::SliderInt(Label("Text size", "字号", "Размер текста"), &scale, kTextScale.minimum, kTextScale.maximum,
         "%d%%", ImGuiSliderFlags_AlwaysClamp)) SetTextScale(scale);
-    const char* languages[]{font.load() ? "简体中文" : "Simplified Chinese", "English"};
+    const char* languages[]{
+        HasInterfaceGlyph(L'中') ? "简体中文" : "Simplified Chinese",
+        "English",
+        HasInterfaceGlyph(L'Я') ? "Русский" : "Russian",
+    };
     auto language = static_cast<int>(interfaceLanguage);
-    if (ImGui::Combo(Label("Interface language###InterfaceLanguage", "界面语言###InterfaceLanguage"),
+    if (ImGui::Combo(Label("Interface language###InterfaceLanguage", "界面语言###InterfaceLanguage", "Язык интерфейса###InterfaceLanguage"),
         &language, languages, IM_ARRAYSIZE(languages))) {
         const auto selected = static_cast<InterfaceLanguage>(language);
         interfaceLanguageSaveFailed = !SaveInterfaceLanguage(settingsFile.parent_path(), selected);
         if (!interfaceLanguageSaveFailed) interfaceLanguage = selected;
     }
     if (interfaceLanguageSaveFailed)
-        ImGui::TextWrapped("%s", Label("Could not save the interface language.", "无法保存界面语言。"));
+        ImGui::TextWrapped("%s", Label("Could not save the interface language.", "无法保存界面语言。", "Не удалось сохранить язык интерфейса."));
     ImGui::Spacing();
     if (ImGui::BeginTabBar("SettingsTabs")) {
-        if (ImGui::BeginTabItem(Label("AI settings###AISettings", "AI 设置###AISettings"))) {
+        if (ImGui::BeginTabItem(Label("AI settings###AISettings", "AI 设置###AISettings", "Настройки ИИ###AISettings"))) {
             DrawSettings();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem(Label("Personal glossary###PersonalGlossary", "个人词库###PersonalGlossary"))) {
+        if (ImGui::BeginTabItem(Label("Personal glossary###PersonalGlossary", "个人词库###PersonalGlossary", "Личный словарь###PersonalGlossary"))) {
             DrawGlossarySettings();
             ImGui::EndTabItem();
         }
-        if (ImGui::BeginTabItem(Label("Shortcuts###Shortcuts", "快捷键###Shortcuts"))) {
+        if (ImGui::BeginTabItem(Label("Shortcuts###Shortcuts", "快捷键###Shortcuts", "Сочетания клавиш###Shortcuts"))) {
             DrawShortcutSettings();
             ImGui::EndTabItem();
         }
@@ -871,30 +893,35 @@ void DrawOptions()
 
 const char* ConfigureProviderHint()
 {
-    return Label("Configure AI in Nexus > Addons > Chat Translator.", "请在 Nexus 的 Chat Translator 插件配置中设置 AI。");
+    return Label("Configure AI in Nexus > Addons > Chat Translator.", "请在 Nexus 的 Chat Translator 插件配置中设置 AI。", "Настройте ИИ в Nexus > Addons > Chat Translator.");
+}
+
+const char* LinkPreviewLabel(bool chinese, const char* en, const char* zh, const char* ru)
+{
+    if (interfaceLanguage == InterfaceLanguage::Russian && HasInterfaceGlyph(L'Я')) return ru;
+    return chinese ? zh : en;
 }
 
 const char* GameLinkType(uint8_t kind, bool chinese)
 {
-    const auto label = [chinese](const char* en, const char* zh) { return chinese ? zh : en; };
     switch (kind) {
-    case 1: return label("Coins", "金币");
-    case 2: return label("Item", "物品");
-    case 3: return label("NPC message", "NPC 消息");
-    case 4: return label("Map location", "地图地点");
-    case 5: return label("PvP match", "PvP 对局");
-    case 6: return label("Skill", "技能");
-    case 7: return label("Trait", "特性");
-    case 8: return label("Character", "角色");
-    case 9: return label("Recipe", "配方");
-    case 10: return label("Skin", "皮肤");
-    case 11: return label("Outfit", "服装");
-    case 12: return label("WvW objective", "世界之战目标");
-    case 13: return label("Build template", "配装模板");
-    case 14: return label("Achievement", "成就");
-    case 15: return label("Wardrobe template", "衣柜模板");
-    case 16: return label("Travel template", "旅行模板");
-    default: return label("Game link", "游戏链接");
+    case 1: return LinkPreviewLabel(chinese, "Coins", "金币", "Монеты");
+    case 2: return LinkPreviewLabel(chinese, "Item", "物品", "Предмет");
+    case 3: return LinkPreviewLabel(chinese, "NPC message", "NPC 消息", "Сообщение НИП");
+    case 4: return LinkPreviewLabel(chinese, "Map location", "地图地点", "Место на карте");
+    case 5: return LinkPreviewLabel(chinese, "PvP match", "PvP 对局", "Матч PvP");
+    case 6: return LinkPreviewLabel(chinese, "Skill", "技能", "Умение");
+    case 7: return LinkPreviewLabel(chinese, "Trait", "特性", "Способность");
+    case 8: return LinkPreviewLabel(chinese, "Character", "角色", "Персонаж");
+    case 9: return LinkPreviewLabel(chinese, "Recipe", "配方", "Рецепт");
+    case 10: return LinkPreviewLabel(chinese, "Skin", "皮肤", "Облик");
+    case 11: return LinkPreviewLabel(chinese, "Outfit", "服装", "Костюм");
+    case 12: return LinkPreviewLabel(chinese, "WvW objective", "世界之战目标", "Объект WvW");
+    case 13: return LinkPreviewLabel(chinese, "Build template", "配装模板", "Шаблон сборки");
+    case 14: return LinkPreviewLabel(chinese, "Achievement", "成就", "Достижение");
+    case 15: return LinkPreviewLabel(chinese, "Wardrobe template", "衣柜模板", "Шаблон гардероба");
+    case 16: return LinkPreviewLabel(chinese, "Travel template", "旅行模板", "Шаблон путешествия");
+    default: return LinkPreviewLabel(chinese, "Game link", "游戏链接", "Игровая ссылка");
     }
 }
 
@@ -948,7 +975,6 @@ void DrawLinkPreview(Entry& entry, ImVec2 origin, float wrapWidth)
                     }
                 }
                 const bool chinese = target <= 1;
-                const auto label = [chinese](const char* en, const char* zh) { return chinese ? zh : en; };
                 const auto& info = link.info.For(chinese);
                 ImGui::BeginTooltip();
                 ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 350.0f);
@@ -956,38 +982,38 @@ void DrawLinkPreview(Entry& entry, ImVec2 origin, float wrapWidth)
                 ImGui::TextColored({1.0f, 0.83f, 0.51f, 1.0f}, "%s", info.name.empty() ? type : info.name.c_str());
                 if (!info.name.empty()) ImGui::TextDisabled("%s", type);
                 if (link.kind == 13 && link.entityId >= 1 && link.entityId <= 9) {
-                    static constexpr const char* professions[][2]{
-                        {"Guardian", "守护者"}, {"Warrior", "战士"}, {"Engineer", "工程师"},
-                        {"Ranger", "游侠"}, {"Thief", "潜行者"}, {"Elementalist", "元素使"},
-                        {"Mesmer", "幻术师"}, {"Necromancer", "唤灵师"}, {"Revenant", "魂武者"},
+                    static constexpr const char* professions[][3]{
+                        {"Guardian", "守护者", "Страж"}, {"Warrior", "战士", "Воин"}, {"Engineer", "工程师", "Инженер"},
+                        {"Ranger", "游侠", "Рейнджер"}, {"Thief", "潜行者", "Вор"}, {"Elementalist", "元素使", "Элементалист"},
+                        {"Mesmer", "幻术师", "Месмер"}, {"Necromancer", "唤灵师", "Некромант"}, {"Revenant", "魂武者", "Ревенант"},
                     };
                     const auto& profession = professions[link.entityId - 1];
-                    ImGui::TextUnformatted(label(profession[0], profession[1]));
+                    ImGui::TextUnformatted(LinkPreviewLabel(chinese, profession[0], profession[1], profession[2]));
                 }
                 if (!info.details.empty()) {
                     ImGui::Separator();
                     ImGui::TextUnformatted(info.details.c_str());
                 } else if (const auto id = link.pointId ? link.pointId : link.kind != 13 ? link.entityId : 0) {
-                    ImGui::TextDisabled("%s %u", label("Game ID", "游戏 ID"), id);
+                    ImGui::TextDisabled("%s %u", LinkPreviewLabel(chinese, "Game ID", "游戏 ID", "ID в игре"), id);
                 }
                 const bool copied = link.begin == entry.lastCopiedLink && ImGui::GetTime() - entry.linkCopiedAt < 2.0;
-                if (copied) ImGui::TextDisabled("%s", label("Game link copied", "已复制游戏代码"));
+                if (copied) ImGui::TextDisabled("%s", LinkPreviewLabel(chinese, "Game link copied", "已复制游戏代码", "Игровая ссылка скопирована"));
                 else if (canLocate) {
                     const bool recentMapAction = mapLinkAction.entryId == entry.id && mapLinkAction.linkBegin == link.begin
                         && ImGui::GetTime() - mapLinkAction.changedAt < 2.0;
-                    const char* hint = label("Click to locate on the game map · Shift+click to copy",
-                        "点击在游戏地图定位 · Shift+点击复制");
+                    const char* hint = LinkPreviewLabel(chinese, "Click to locate on the game map · Shift+click to copy",
+                        "点击在游戏地图定位 · Shift+点击复制", "Щелчок: показать на карте · Shift+щелчок: копировать");
                     if (recentMapAction && mapLinkAction.status == bridge::SendStatus::Pending)
-                        hint = label("Sending map request…", "正在请求地图定位…");
+                        hint = LinkPreviewLabel(chinese, "Sending map request…", "正在请求地图定位…", "Запрос на показ точки…");
                     else if (recentMapAction && mapLinkAction.status == bridge::SendStatus::Submitted)
-                        hint = label("Map request sent", "已提交地图定位");
+                        hint = LinkPreviewLabel(chinese, "Map request sent", "已提交地图定位", "Запрос на показ точки отправлен");
                     else if (recentMapAction && mapLinkAction.status == bridge::SendStatus::Rejected)
-                        hint = label("This point could not be located in the active map region · Shift+click to copy",
-                            "当前地图区域无法定位此地点 · Shift+点击复制");
+                        hint = LinkPreviewLabel(chinese, "This point could not be located in the active map region · Shift+click to copy",
+                            "当前地图区域无法定位此地点 · Shift+点击复制", "Точка вне доступной области карты · Shift+щелчок: копировать");
                     else if (recentMapAction)
-                        hint = label("Map request unavailable · Shift+click to copy", "地图定位暂不可用 · Shift+点击复制");
+                        hint = LinkPreviewLabel(chinese, "Map request unavailable · Shift+click to copy", "地图定位暂不可用 · Shift+点击复制", "Показ точки недоступен · Shift+щелчок: копировать");
                     ImGui::TextDisabled("%s", hint);
-                } else ImGui::TextDisabled("%s", label("Click to copy game link", "点击复制游戏代码"));
+                } else ImGui::TextDisabled("%s", LinkPreviewLabel(chinese, "Click to copy game link", "点击复制游戏代码", "Щелчок: копировать игровую ссылку"));
                 ImGui::PopTextWrapPos();
                 ImGui::EndTooltip();
                 return;
@@ -1025,10 +1051,10 @@ void DrawEntry(Entry& entry)
     if (timed) std::snprintf(clock, sizeof(clock), "%02u:%02u",
         static_cast<unsigned>(time.wHour), static_cast<unsigned>(time.wMinute));
     const auto channelLabel = message.channel == Channel::Guild ? GuildLabel(message.nativeChannel, message.guildTag)
-        : std::string("[") + (system ? Label(tab.tag, "系统") : tab.tag) + "]";
+        : std::string("[") + (system ? Label(tab.tag, "系统", "Система") : tab.tag) + "]";
     const auto header = channelLabel + (message.sender.empty() ? "" : " " + message.sender + ":");
     const std::string languageLabel = entry.translated.empty() ? ""
-        : message.sender.empty() ? Label("Translation:", "译文:") : message.sender + ":";
+        : message.sender.empty() ? Label("Translation:", "译文:", "Перевод:") : message.sender + ":";
     const bool drawSource = showOriginal || entry.translated.empty();
     ImGui::PushID(static_cast<int>(entry.id));
     ImGui::BeginGroup();
@@ -1073,24 +1099,24 @@ void DrawEntry(Entry& entry)
         ImGui::TextWrapped("%s", entry.translated.c_str());
     }
     ImGui::PopStyleColor();
-    if (entry.linksPending) ImGui::TextDisabled("%s", Label("Resolving game links…", "正在解析游戏链接…"));
-    else if (entry.pending) ImGui::TextDisabled("%s", Label("Translating…", "翻译中…"));
-    else if (entry.queueFull) ImGui::TextDisabled("%s", Label("Queue full. Retry later.", "队列已满，稍后重试。"));
+    if (entry.linksPending) ImGui::TextDisabled("%s", Label("Resolving game links…", "正在解析游戏链接…", "Обработка игровых ссылок…"));
+    else if (entry.pending) ImGui::TextDisabled("%s", Label("Translating…", "翻译中…", "Перевод…"));
+    else if (entry.queueFull) ImGui::TextDisabled("%s", Label("Queue full. Retry later.", "队列已满，稍后重试。", "Очередь заполнена. Повторите позже."));
     else if (*FailureLabel(entry.failure)) ImGui::TextDisabled("%s", FailureLabel(entry.failure));
     ImGui::EndGroup();
     if (ImGui::BeginPopupContextItem("MessageActions")) {
-        if (ImGui::MenuItem(Label("Translate", "翻译"), nullptr, false,
+        if (ImGui::MenuItem(Label("Translate", "翻译", "Перевести"), nullptr, false,
             !provider.endpoint.empty() && message.hasBody && !entry.pending && !entry.linksPending))
             QueueTranslation(entry, false);
         if (!message.hasBody)
-            ImGui::TextDisabled("%s", Label("Message body could not be identified.", "无法识别消息正文。"));
+            ImGui::TextDisabled("%s", Label("Message body could not be identified.", "无法识别消息正文。", "Не удалось выделить текст сообщения."));
         else if (provider.endpoint.empty())
             ImGui::TextDisabled("%s", ConfigureProviderHint());
-        if (ImGui::MenuItem(Label("Copy original", "复制原文")))
+        if (ImGui::MenuItem(Label("Copy original", "复制原文", "Копировать оригинал")))
             ImGui::SetClipboardText(entry.rawText.empty() ? message.text.c_str() : entry.rawText.c_str());
-        if (ImGui::MenuItem(Label("Copy translation", "复制译文"), nullptr, false, !entry.translated.empty()))
+        if (ImGui::MenuItem(Label("Copy translation", "复制译文", "Копировать перевод"), nullptr, false, !entry.translated.empty()))
             ImGui::SetClipboardText(entry.translated.c_str());
-        if (!entry.linkPreviews.empty() && ImGui::BeginMenu(Label("Copy game link", "复制游戏代码"))) {
+        if (!entry.linkPreviews.empty() && ImGui::BeginMenu(Label("Copy game link", "复制游戏代码", "Копировать игровую ссылку"))) {
             for (const auto& link : entry.linkPreviews) {
                 ImGui::PushID(static_cast<int>(link.begin));
                 const auto& name = link.info.LabelFor(interfaceLanguage == InterfaceLanguage::SimplifiedChinese);
@@ -1110,13 +1136,24 @@ void DrawEntry(Entry& entry)
     entry.rowState = state;
 }
 
+const char* TranslationLanguageLabel(size_t index)
+{
+    static constexpr const char* russianNames[]{
+        "Китайский (упр.)", "Китайский (трад.)", "Английский", "Японский", "Корейский",
+        "Французский", "Немецкий", "Испанский", "Португальский", "Русский",
+    };
+    static_assert(std::size(russianNames) == kLanguages.size());
+    const auto& language = kLanguages[index];
+    return Label(language.label, language.nativeLabel, russianNames[index]);
+}
+
 bool DrawLanguage(const char* id, size_t& language, const char* preview = nullptr)
 {
     bool changed = false;
-    if (ImGui::BeginCombo(id, preview ? preview : Label(kLanguages[language].label, kLanguages[language].nativeLabel))) {
+    if (ImGui::BeginCombo(id, preview ? preview : TranslationLanguageLabel(language))) {
         for (size_t i = 0; i < kLanguages.size(); ++i) {
             const bool selected = i == language;
-            if (ImGui::Selectable(Label(kLanguages[i].label, kLanguages[i].nativeLabel), selected) && !selected) {
+            if (ImGui::Selectable(TranslationLanguageLabel(i), selected) && !selected) {
                 language = i;
                 changed = true;
             }
@@ -1129,7 +1166,7 @@ bool DrawLanguage(const char* id, size_t& language, const char* preview = nullpt
 
 const char* ScreenshotButtonLabel()
 {
-    return Label("Screenshot", "截图翻译");
+    return Label("Screenshot", "截图翻译", "Снимок");
 }
 
 float ButtonWidth(const char* label)
@@ -1139,17 +1176,16 @@ float ButtonWidth(const char* label)
 
 const char* CompactLanguageLabel(size_t index)
 {
-    if (index == 0) return Label("Chinese (S)", "简体中文");
-    if (index == 1) return Label("Chinese (T)", "繁體中文");
-    return Label(kLanguages[index].label, kLanguages[index].nativeLabel);
+    if (index == 0) return Label("Chinese (S)", "简体中文", "Китайский (упр.)");
+    if (index == 1) return Label("Chinese (T)", "繁體中文", "Китайский (трад.)");
+    return TranslationLanguageLabel(index);
 }
 
 float LanguageComboWidth(bool compact = false)
 {
     float labelWidth = 0;
     for (size_t index = 0; index < kLanguages.size(); ++index) {
-        const auto& language = kLanguages[index];
-        const auto* label = compact ? CompactLanguageLabel(index) : Label(language.label, language.nativeLabel);
+        const auto* label = compact ? CompactLanguageLabel(index) : TranslationLanguageLabel(index);
         labelWidth = std::max(labelWidth, ImGui::CalcTextSize(label).x);
     }
     return labelWidth + ImGui::GetFrameHeight() + 2 * ImGui::GetStyle().FramePadding.x;
@@ -1157,10 +1193,10 @@ float LanguageComboWidth(bool compact = false)
 
 void DrawChatTools()
 {
-    if (ImGui::MenuItem(Label("Show original", "显示原文"), nullptr, showOriginal)) showOriginal = !showOriginal;
-    if (ImGui::MenuItem(Label("Jump to latest", "跳到最新"))) jumpToLatest = true;
+    if (ImGui::MenuItem(Label("Show original", "显示原文", "Показать оригинал"), nullptr, showOriginal)) showOriginal = !showOriginal;
+    if (ImGui::MenuItem(Label("Jump to latest", "跳到最新", "К последним сообщениям"))) jumpToLatest = true;
     ImGui::Separator();
-    ImGui::TextUnformatted(Label("Text size", "字号"));
+    ImGui::TextUnformatted(Label("Text size", "字号", "Размер текста"));
     ImGui::SameLine();
     if (ImGui::Button("-##TextSmaller")) SetTextScale(textScale - 10);
     ImGui::SameLine();
@@ -1199,7 +1235,7 @@ void DrawTitleBar(const char* title, float languageWidth)
     place(languageWidth);
     ImGui::SetNextItemWidth(languageWidth);
     DrawLanguage("##TargetLanguage", target, CompactLanguageLabel(target));
-    const auto* autoLabel = Label("Auto", "自动");
+    const auto* autoLabel = Label("Auto", "自动", "Авто");
     place(checkboxWidth(autoLabel));
     bool requested = automatic;
     if (ImGui::Checkbox(autoLabel, &requested)) {
@@ -1208,14 +1244,14 @@ void DrawTitleBar(const char* title, float languageWidth)
     }
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", provider.endpoint.empty() ? ConfigureProviderHint() :
-            Label("Send new chat text to the configured AI. Whispers are manual.", "自动发送新消息正文到 AI。密语逐条翻译。"));
+            Label("Send new chat text to the configured AI. Whispers are manual.", "自动发送新消息正文到 AI。密语逐条翻译。", "Новые сообщения отправляются выбранному сервису ИИ. Личные сообщения переводятся вручную."));
     const auto* screenshotLabel = ScreenshotButtonLabel();
     place(ButtonWidth(screenshotLabel));
     if (ImGui::Button(screenshotLabel)) requestScreenshot = true;
     if (ImGui::IsItemHovered()) {
         const auto shortcut = ActiveShortcuts()[1];
         if (shortcut) ImGui::SetTooltip("%s (%s)", screenshotLabel, ShortcutText(shortcut).c_str());
-        else ImGui::SetTooltip("%s", Label("Screenshot translation (default Alt+Shift+S)", "截图翻译（默认 Alt+Shift+S）"));
+        else ImGui::SetTooltip("%s", Label("Screenshot translation (default Alt+Shift+S)", "截图翻译（默认 Alt+Shift+S）", "Перевод снимка экрана (по умолчанию Alt+Shift+S)"));
     }
     const float endControlsWidth = 3 * frameHeight + 2 * style.ItemSpacing.x;
     const float toolsX = right - endControlsWidth;
@@ -1230,7 +1266,7 @@ void DrawTitleBar(const char* title, float languageWidth)
         ImGui::SameLine(toolsX);
     } else ImGui::SetCursorPosX(toolsX);
     if (ImGui::Button("…##ChatTools", {frameHeight, frameHeight})) ImGui::OpenPopup("ChatTools");
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Label("Chat tools", "聊天工具"));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Label("Chat tools", "聊天工具", "Действия с чатом"));
     ImGui::SameLine(right - 2 * frameHeight - style.ItemSpacing.x);
     if (ImGui::Button("×##CloseChat", {frameHeight, frameHeight})) visible = false;
     ImGui::SameLine(right - frameHeight);
@@ -1249,7 +1285,7 @@ void DrawTitleBar(const char* title, float languageWidth)
             draw->AddCircleFilled({center.x + column * spacing, center.y + row * spacing},
                 frameHeight * 0.065f, ImGui::GetColorU32(ImGuiCol_Text));
     }
-    if (gripHovered) ImGui::SetTooltip("%s", Label("Drag to move", "按住拖动窗口"));
+    if (gripHovered) ImGui::SetTooltip("%s", Label("Drag to move", "按住拖动窗口", "Перетащите окно"));
     layers.SetCurrentChannel(draw, 0);
     const ImVec2 headerEnd{origin.x + width - 1, ImGui::GetCursorScreenPos().y};
     const ImVec2 headerStart{origin.x + 1, origin.y + 1};
@@ -1329,7 +1365,23 @@ bool DrawScreenshotBlocks(ImDrawList& draw, float sx, float sy)
     return allPlaced;
 }
 
-void DrawScreenshotToolbar(ImVec2 position, ImVec2 size, float languageWidth, bool wrap, bool allPlaced)
+struct ScreenshotToolbarLabels {
+    const char* translate = Label("Translate", "翻译选区", "Перевести область");
+    const char* close = Label("Close", "关闭", "Закрыть");
+    const char* view = screenshot.original ? Label("View translation", "显示译文", "Показать перевод")
+                                           : Label("View original", "显示原图", "Показать снимок");
+    const char* copy = Label("Copy", "复制译文", "Копировать");
+    const char* text = Label("Text", "全文", "Весь текст");
+
+    float Width(float languageWidth) const
+    {
+        return languageWidth + ButtonWidth(translate) + ButtonWidth(close) + ButtonWidth(view) + ButtonWidth(copy)
+            + ButtonWidth(text) + 5 * ImGui::GetStyle().ItemSpacing.x + 16;
+    }
+};
+
+void DrawScreenshotToolbar(ImVec2 position, ImVec2 size, float languageWidth, bool wrap, bool allPlaced,
+    const ScreenshotToolbarLabels& labels)
 {
     ImGui::SetCursorScreenPos(position);
     if (ImGui::BeginChild("ScreenshotToolbar", size, true, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
@@ -1337,20 +1389,19 @@ void DrawScreenshotToolbar(ImVec2 position, ImVec2 size, float languageWidth, bo
         if (DrawLanguage("##ScreenshotLanguage", screenshot.language)) ClearScreenshotResult();
         ImGui::SameLine();
         const bool ready = ScreenshotHasArea(screenshot.crop) && !screenshot.inFlight && !provider.endpoint.empty();
-        const bool submit = ActionButton(Label("Translate", "翻译选区"), ready);
+        const bool submit = ActionButton(labels.translate, ready);
         if (submit || (ready && ScreenshotKeyPressed(ImGuiKey_Enter)
             && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)))
             QueueScreenshot();
         ImGui::SameLine();
-        if (ImGui::Button(Label("Close", "关闭"))) CloseScreenshot();
+        if (ImGui::Button(labels.close)) CloseScreenshot();
         if (!screenshot.result.text.empty()) {
             if (!wrap) ImGui::SameLine();
-            const auto* switchLabel = screenshot.original ? Label("View translation", "显示译文") : Label("View original", "显示原图");
-            if (ImGui::Button(switchLabel)) screenshot.original = !screenshot.original;
+            if (ImGui::Button(labels.view)) screenshot.original = !screenshot.original;
             ImGui::SameLine();
-            if (ImGui::Button(Label("Copy", "复制译文"))) ImGui::SetClipboardText(screenshot.result.text.c_str());
+            if (ImGui::Button(labels.copy)) ImGui::SetClipboardText(screenshot.result.text.c_str());
             ImGui::SameLine();
-            if (ImGui::Button(Label("Text", "全文"))) ImGui::OpenPopup("ScreenshotText");
+            if (ImGui::Button(labels.text)) ImGui::OpenPopup("ScreenshotText");
             if (ImGui::BeginPopup("ScreenshotText")) {
                 ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + std::min(420.0f, screenshot.display.x - 44));
                 ImGui::TextUnformatted(screenshot.result.text.c_str());
@@ -1358,16 +1409,16 @@ void DrawScreenshotToolbar(ImVec2 position, ImVec2 size, float languageWidth, bo
                 ImGui::EndPopup();
             }
         }
-        const char* status = Label("Drag to select text in the captured frame.", "拖动框选需要翻译的文字。");
+        const char* status = Label("Drag to select text in the captured frame.", "拖动框选需要翻译的文字。", "Выделите на снимке область с текстом.");
         if (ScreenshotHasArea(screenshot.crop))
-            status = provider.endpoint.empty() ? Label("Configure AI in Nexus.", "请在 Nexus 配置 AI。")
-                                               : Label("Only this selection is sent to the model.", "仅将选区发送给模型。");
-        if (screenshot.tooSmall) status = Label("The selection is too small.", "选区太小。");
-        else if (screenshot.job) status = Label("Translating screenshot…", "正在翻译截图…");
-        else if (screenshot.inFlight) status = Label("The previous request is still finishing.", "上次请求仍在进行。");
+            status = provider.endpoint.empty() ? Label("Configure AI in Nexus.", "请在 Nexus 配置 AI。", "Настройте ИИ в Nexus.")
+                                               : Label("Only this selection is sent to the model.", "仅将选区发送给模型。", "Модель получит только выделенную область.");
+        if (screenshot.tooSmall) status = Label("The selection is too small.", "选区太小。", "Выделенная область слишком мала.");
+        else if (screenshot.job) status = Label("Translating screenshot…", "正在翻译截图…", "Перевод снимка…");
+        else if (screenshot.inFlight) status = Label("The previous request is still finishing.", "上次请求仍在进行。", "Предыдущий запрос ещё выполняется.");
         else if (*FailureLabel(screenshot.result.failure)) status = FailureLabel(screenshot.result.failure);
         else if (!screenshot.result.text.empty() && !allPlaced)
-            status = Label("Open Text to read all translated content.", "可打开「全文」查看全部译文。");
+            status = Label("Open Text to read all translated content.", "可打开「全文」查看全部译文。", "Нажмите «Весь текст», чтобы прочитать перевод целиком.");
         ImGui::TextWrapped("%s", status);
     }
     ImGui::EndChild();
@@ -1380,7 +1431,7 @@ void DrawScreenshot()
     const bool firstFrame = screenshot.display.x == 0;
     if (size.x < 320 || size.y < 200 || (!firstFrame && (screenshot.display.x != size.x || screenshot.display.y != size.y))) {
         CloseScreenshot();
-        if (api->GUI_SendAlert) api->GUI_SendAlert(Label("Game window changed. Capture it again.", "窗口大小变化，请重新截图。"));
+        if (api->GUI_SendAlert) api->GUI_SendAlert(Label("Game window changed. Capture it again.", "窗口大小变化，请重新截图。", "Размер окна игры изменился. Сделайте новый снимок."));
         return;
     }
     const bool popup = ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
@@ -1394,7 +1445,8 @@ void DrawScreenshot()
     const float sy = size.y / pixels.height;
     const float toolbarWidth = std::min(520.0f, size.x - 16);
     const float languageWidth = std::max(104.0f, LanguageComboWidth());
-    const bool wrapToolbar = toolbarWidth < 470.0f + (languageWidth - 104.0f);
+    const ScreenshotToolbarLabels labels;
+    const bool wrapToolbar = toolbarWidth < std::max(470.0f + (languageWidth - 104.0f), labels.Width(languageWidth));
     const float toolbarHeight = ImGui::GetFrameHeightWithSpacing() * (wrapToolbar ? 3 : 2) + 21;
     ImVec2 toolbar{8, 8};
     if (ScreenshotHasArea(screenshot.crop)) {
@@ -1452,7 +1504,7 @@ void DrawScreenshot()
         if (!screenshot.dragging) {
             const bool allPlaced = !screenshot.original ? DrawScreenshotBlocks(*draw, sx, sy) : true;
             ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {8, 6});
-            DrawScreenshotToolbar(toolbar, {toolbarWidth, toolbarHeight}, languageWidth, wrapToolbar, allPlaced);
+            DrawScreenshotToolbar(toolbar, {toolbarWidth, toolbarHeight}, languageWidth, wrapToolbar, allPlaced, labels);
             ImGui::PopStyleVar();
         }
     }
@@ -1463,20 +1515,20 @@ void DrawScreenshot()
 
 constexpr float kComposerComboWidth = 152;
 
-const char* ComposeLanguageLabel() { return Label("To", "译为"); }
-const char* ComposeDestinationLabel() { return Label("Send to", "发送到"); }
-const char* WhisperRecipientHint() { return Label("Character or account", "角色名或账号名"); }
-const char* SendOriginalLabel() { return Label("Send original", "发送原文"); }
-const char* SendTranslationLabel() { return Label("Send translation", "发送译文"); }
-const char* SendFailedLabel() { return Label("Failed", "提交失败"); }
-const char* SendRejectedLabel() { return Label("Unavailable", "不可用"); }
-const char* CopyTranslationLabel() { return Label("Copy", "复制译文"); }
+const char* ComposeLanguageLabel() { return Label("To", "译为", "Язык"); }
+const char* ComposeDestinationLabel() { return Label("Send to", "发送到", "Канал"); }
+const char* WhisperRecipientHint() { return Label("Character or account", "角色名或账号名", "Имя персонажа или аккаунта"); }
+const char* SendOriginalLabel() { return Label("Send original", "发送原文", "Отправить оригинал"); }
+const char* SendTranslationLabel() { return Label("Send translation", "发送译文", "Отправить перевод"); }
+const char* SendFailedLabel() { return Label("Failed", "提交失败", "Ошибка"); }
+const char* SendRejectedLabel() { return Label("Unavailable", "不可用", "Недоступно"); }
+const char* CopyTranslationLabel() { return Label("Copy", "复制译文", "Копировать"); }
 
 const char* SendStatusLabel(bridge::SendStatus status)
 {
     switch (status) {
-    case bridge::SendStatus::Pending: return Label("Submitting…", "提交中");
-    case bridge::SendStatus::Submitted: return Label("Submitted", "已提交");
+    case bridge::SendStatus::Pending: return Label("Submitting…", "提交中", "Отправка…");
+    case bridge::SendStatus::Submitted: return Label("Submitted", "已提交", "Отправлено");
     case bridge::SendStatus::Unavailable: return SendFailedLabel();
     case bridge::SendStatus::Rejected: return SendRejectedLabel();
     default: return nullptr;
@@ -1488,7 +1540,7 @@ void DrawEmoteMenu(float width, const char* status)
     using bridge::SendStatus;
     const bool available = gameWindow && CanSendGameEmote();
     const bool enabled = available && composer.sendStatus != SendStatus::Pending && composer.committing == ComposerAction::None;
-    const auto button = std::string(Label("Emotes", "表情")) + "###EmoteMenu";
+    const auto button = std::string(Label("Emotes", "表情", "Эмоции")) + "###EmoteMenu";
     const bool opened = ActionButton(button.c_str(), enabled, {width, 0});
     if (opened) {
         composer.emoteSearch.fill(0);
@@ -1496,8 +1548,9 @@ void DrawEmoteMenu(float width, const char* status)
     }
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
         ImGui::SetTooltip("%s", !available ? Label("Emotes unavailable. Restart the game after updating the plugin.",
-            "表情暂不可用。刚更新插件时，请完整重启游戏。")
-            : status ? status : Label("Send to Say (nearby)", "发送到附近（Say）"));
+            "表情暂不可用。刚更新插件时，请完整重启游戏。",
+            "Эмоции недоступны. Перезапустите игру после обновления плагина.")
+            : status ? status : Label("Send to Say (nearby)", "发送到附近（Say）", "Отправить в локальный чат (Say)"));
     }
     if (!ImGui::IsPopupOpen("Emotes")) return;
     const auto display = ImGui::GetIO().DisplaySize;
@@ -1505,15 +1558,22 @@ void DrawEmoteMenu(float width, const char* status)
     if (!ImGui::BeginPopup("Emotes")) return;
     if (opened) ImGui::SetKeyboardFocusHere();
     ImGui::SetNextItemWidth(-FLT_MIN);
-    const bool edited = ImGui::InputTextWithHint("##EmoteSearch", Label("Search emotes", "搜索表情"),
+    const bool edited = ImGui::InputTextWithHint("##EmoteSearch", Label("Search emotes", "搜索表情", "Поиск эмоций"),
         composer.emoteSearch.data(), composer.emoteSearch.size());
-    ImGui::TextDisabled(Label("Say  ·  %zu default  /  %zu unlockable", "附近（Say） · 默认 %zu 个 / 需解锁 %zu 个"),
+    ImGui::TextDisabled(Label("Say  ·  %zu default  /  %zu unlockable", "附近（Say） · 默认 %zu 个 / 需解锁 %zu 个", "Say  ·  %zu обычных  /  %zu открываемых"),
         kDefaultEmoteCount, std::size(kEmotes) - kDefaultEmoteCount);
     const std::string_view query(composer.emoteSearch.data());
     const auto contains = [&](std::string_view value) {
         const auto lower = [](unsigned char byte) { return byte >= 'A' && byte <= 'Z' ? byte + ('a' - 'A') : byte; };
         return query.empty() || std::search(value.begin(), value.end(), query.begin(), query.end(),
             [&](unsigned char left, unsigned char right) { return lower(left) == lower(right); }) != value.end();
+    };
+    const auto russianQuery = Wide(query);
+    const auto containsRussian = [&](std::string_view value) {
+        const auto name = Wide(value);
+        return std::search(name.begin(), name.end(), russianQuery.begin(), russianQuery.end(), [](wchar_t left, wchar_t right) {
+            return CompareStringOrdinal(&left, 1, &right, 1, TRUE) == CSTR_EQUAL;
+        }) != name.end();
     };
     const float rowHeight = ImGui::GetTextLineHeightWithSpacing();
     ImGui::BeginChild("EmoteList", {0, std::clamp(display.y * 0.5f, 2 * rowHeight, 12 * rowHeight)});
@@ -1523,15 +1583,16 @@ void DrawEmoteMenu(float width, const char* status)
     for (size_t i = 0; i < std::size(kEmotes); ++i) {
         const auto& emote = kEmotes[i];
         const auto command = Utf8(emote.command);
-        if (!contains(command) && !contains(emote.english) && !contains(emote.chinese) && !contains(emote.aliases)) continue;
+        if (!contains(command) && !contains(emote.english) && !contains(emote.chinese) && !contains(emote.aliases)
+            && !containsRussian(emote.russian)) continue;
         const bool unlockable = i >= kDefaultEmoteCount;
         if (!found || unlockable != unlockableGroup) {
             if (found) ImGui::Separator();
-            ImGui::TextDisabled("%s", unlockable ? Label("Requires unlock", "需解锁") : Label("Default emotes", "默认表情"));
+            ImGui::TextDisabled("%s", unlockable ? Label("Requires unlock", "需解锁", "Нужно открыть") : Label("Default emotes", "默认表情", "Стандартные эмоции"));
             unlockableGroup = unlockable;
         }
         found = true;
-        const auto label = std::string(Label(emote.english, emote.chinese)) + "  " + command;
+        const auto label = std::string(Label(emote.english, emote.chinese, emote.russian)) + "  " + command;
         const bool duplicate = composer.lastDestination == kEmoteDestination && composer.lastSent == command
             && composer.sendStatus == SendStatus::Submitted && GetTickCount64() - composer.submittedAt < 1000;
         const auto flags = enabled && !duplicate ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled;
@@ -1542,12 +1603,12 @@ void DrawEmoteMenu(float width, const char* status)
             ImGui::CloseCurrentPopup();
         }
     }
-    if (!found) ImGui::TextDisabled("%s", Label("No matching emotes", "没有匹配的表情"));
+    if (!found) ImGui::TextDisabled("%s", Label("No matching emotes", "没有匹配的表情", "Эмоции не найдены"));
     ImGui::EndChild();
     ImGui::EndPopup();
 }
 
-float ComposerCopyWidth() { return std::max(ButtonWidth(CopyTranslationLabel()), ButtonWidth(Label("Copied", "已复制"))); }
+float ComposerCopyWidth() { return std::max(ButtonWidth(CopyTranslationLabel()), ButtonWidth(Label("Copied", "已复制", "Скопировано"))); }
 
 float ComposerLabelWidth()
 {
@@ -1604,28 +1665,28 @@ int ComposerRows(float width)
     };
     const float recipient = composer.destination == bridge::kWhisperChannel ? RecipientWidth(width) + spacing + ImGui::GetFrameHeight() : 0;
     const float status = std::max({ImGui::CalcTextSize(SendFailedLabel()).x, ImGui::CalcTextSize(SendRejectedLabel()).x,
-        ImGui::CalcTextSize(Label("Submitting…", "提交中")).x, ImGui::CalcTextSize(Label("Submitted", "已提交")).x});
-    return rows({combo, ButtonWidth(Label("Translate", "翻译")), ComposerCopyWidth()})
-        + rows({combo, recipient, ButtonWidth(ComposerSendLabel(SendOriginalLabel(), "Original")),
-            ButtonWidth(ComposerSendLabel(SendTranslationLabel(), "Translation")), status});
+        ImGui::CalcTextSize(Label("Submitting…", "提交中", "Отправка…")).x, ImGui::CalcTextSize(Label("Submitted", "已提交", "Отправлено")).x});
+    return rows({combo, ButtonWidth(Label("Translate", "翻译", "Перевести")), ComposerCopyWidth()})
+        + rows({combo, recipient, ButtonWidth(ComposerSendLabel(SendOriginalLabel(), Label("Original", "Original", "Оригинал"))),
+            ButtonWidth(ComposerSendLabel(SendTranslationLabel(), Label("Translation", "Translation", "Перевод"))), status});
 }
 
 void DrawChatDestination(float width, float comboWidth)
 {
-    struct Destination { uint32_t channel; const char* en; const char* zh; };
+    struct Destination { uint32_t channel; const char* en; const char* zh; const char* ru; };
     static constexpr Destination destinations[]{
-        {bridge::kSayChannel, "Nearby", "附近"}, {36, "Map", "地图"}, {37, "Party", "队伍"}, {38, "Squad", "团队"},
-        {40, "Team", "阵营"}, {18, "Guild 1", "公会 G1"}, {19, "Guild 2", "公会 G2"},
-        {20, "Guild 3", "公会 G3"}, {21, "Guild 4", "公会 G4"}, {22, "Guild 5", "公会 G5"}, {23, "Guild 6", "公会 G6"},
-        {bridge::kWhisperChannel, "Whisper", "密语"},
+        {bridge::kSayChannel, "Nearby", "附近", "Рядом"}, {36, "Map", "地图", "Карта"}, {37, "Party", "队伍", "Группа"}, {38, "Squad", "团队", "Отряд"},
+        {40, "Team", "阵营", "Команда"}, {18, "Guild 1", "公会 G1", "Гильдия 1"}, {19, "Guild 2", "公会 G2", "Гильдия 2"},
+        {20, "Guild 3", "公会 G3", "Гильдия 3"}, {21, "Guild 4", "公会 G4", "Гильдия 4"}, {22, "Guild 5", "公会 G5", "Гильдия 5"}, {23, "Guild 6", "公会 G6", "Гильдия 6"},
+        {bridge::kWhisperChannel, "Whisper", "密语", "Личное сообщение"},
     };
     const auto selected = std::ranges::find(destinations, composer.destination, &Destination::channel);
-    const auto* destinationLabel = selected == std::end(destinations) ? Label("Choose channel", "选择频道")
-        : Label(selected->en, selected->zh);
+    const auto* destinationLabel = selected == std::end(destinations) ? Label("Choose channel", "选择频道", "Выберите канал")
+        : Label(selected->en, selected->zh, selected->ru);
     DrawComposerComboLabel(ComposeDestinationLabel(), comboWidth);
     if (ImGui::BeginCombo("##ChatDestination", destinationLabel, ImGuiComboFlags_HeightLargest)) {
         for (const auto& destination : destinations) {
-            if (ImGui::Selectable(Label(destination.en, destination.zh), composer.destination == destination.channel))
+            if (ImGui::Selectable(Label(destination.en, destination.zh, destination.ru), composer.destination == destination.channel))
                 composer.destination = destination.channel;
         }
         ImGui::EndCombo();
@@ -1650,10 +1711,10 @@ void DrawChatDestination(float width, float comboWidth)
             if (ImGui::Selectable(name.c_str(), name == composer.recipient.data()))
                 strcpy_s(composer.recipient.data(), composer.recipient.size(), name.c_str());
         }
-        if (!count) ImGui::TextDisabled("%s", Label("No recent players", "暂无最近聊天的玩家"));
+        if (!count) ImGui::TextDisabled("%s", Label("No recent players", "暂无最近聊天的玩家", "Недавних собеседников нет"));
         ImGui::EndCombo();
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Label("Recent players", "最近聊天的玩家"));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Label("Recent players", "最近聊天的玩家", "Недавние собеседники"));
     ImGui::EndGroup();
 }
 
@@ -1690,18 +1751,18 @@ void DrawChatSendActions(std::string_view source, std::string_view translated, C
             composer.lastSent = std::move(message);
         }
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-            const char* hint = !destination ? Label("Choose a channel first.", "请先选择频道。")
-                : !available ? Label("Direct sending is unavailable for this channel.", "当前客户端暂不可发送到这个频道。")
+            const char* hint = !destination ? Label("Choose a channel first.", "请先选择频道。", "Сначала выберите канал.")
+                : !available ? Label("Direct sending is unavailable for this channel.", "当前客户端暂不可发送到这个频道。", "В этот канал сейчас нельзя отправлять сообщения напрямую.")
                 : text.empty() ? emptyHint
-                : whisper && !composer.recipient.front() ? Label("Choose or enter a recipient.", "请选择或填写收件人。")
-                : message.empty() ? Label("Check the recipient and message format or length.", "请检查收件人、消息格式或长度。") : nullptr;
+                : whisper && !composer.recipient.front() ? Label("Choose or enter a recipient.", "请选择或填写收件人。", "Выберите или введите получателя.")
+                : message.empty() ? Label("Check the recipient and message format or length.", "请检查收件人、消息格式或长度。", "Проверьте получателя, формат и длину сообщения.") : nullptr;
             if (hint) ImGui::SetTooltip("%s", hint);
         }
     };
-    send(source, ComposerSendLabel(SendOriginalLabel(), "Original"), Label("Enter a message first.", "请先输入要发送的文字。"),
+    send(source, ComposerSendLabel(SendOriginalLabel(), Label("Original", "Original", "Оригинал")), Label("Enter a message first.", "请先输入要发送的文字。", "Сначала введите сообщение."),
         ComposerAction::SendOriginal);
     ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonHovered));
-    send(translated, ComposerSendLabel(SendTranslationLabel(), "Translation"), Label("Translate the current draft first.", "请先翻译当前草稿。"),
+    send(translated, ComposerSendLabel(SendTranslationLabel(), Label("Translation", "Translation", "Перевод")), Label("Translate the current draft first.", "请先翻译当前草稿。", "Сначала переведите текущий черновик."),
         ComposerAction::SendTranslation);
     ImGui::PopStyleColor();
     if (composer.lastDestination != destination) return;
@@ -1710,7 +1771,7 @@ void DrawChatSendActions(std::string_view source, std::string_view translated, C
         ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("%s", status);
         if (composer.sendStatus == SendStatus::Rejected && ImGui::IsItemHovered())
-            ImGui::SetTooltip("%s", Label("Channel or recipient unavailable", "频道或收件人不可用"));
+            ImGui::SetTooltip("%s", Label("Channel or recipient unavailable", "频道或收件人不可用", "Канал или получатель недоступен"));
     }
 }
 
@@ -1728,7 +1789,7 @@ void DrawComposer(float draftHeight)
     const auto comboWidth = ComposerComboWidth(width);
     ImGui::SetWindowFontScale(textScale / 100.0f);
     // ImGui 1.80 exposes the multiline field with a placeholder through InputTextEx.
-    if (ImGui::InputTextEx("##ComposeDraft", Label("Type a message to translate", "输入要翻译的文字"),
+    if (ImGui::InputTextEx("##ComposeDraft", Label("Type a message to translate", "输入要翻译的文字", "Введите текст для перевода"),
         composer.draft.data(), static_cast<int>(composer.draft.size()),
         {ImGui::GetContentRegionAvail().x, draftHeight}, ImGuiInputTextFlags_Multiline | ImGuiInputTextFlags_ReadOnly)) {
         composer.ClearResult();
@@ -1745,7 +1806,7 @@ void DrawComposer(float draftHeight)
     const std::string_view source(composer.draft.data());
     const bool hasDraft = source.find_first_not_of(" \r\n\t") != std::string_view::npos;
     const bool canTranslate = hasDraft && !composer.pending && !provider.endpoint.empty();
-    const auto* translateLabel = Label("Translate", "翻译");
+    const auto* translateLabel = Label("Translate", "翻译", "Перевести");
     ComposerSameLine(ButtonWidth(translateLabel));
     const bool clicked = ActionButton(translateLabel, canTranslate && composer.committing == ComposerAction::None);
     if (canTranslate && RunComposerAction(ComposerAction::Translate, completed, clicked)) {
@@ -1754,10 +1815,10 @@ void DrawComposer(float draftHeight)
         composer.queueFull = !worker->Enqueue({id, provider, composer.language, std::string(source), false});
         if (!composer.queueFull) composer.pending = id;
     }
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Label("Translate draft (Ctrl+Enter)", "翻译草稿（Ctrl+Enter）"));
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", Label("Translate draft (Ctrl+Enter)", "翻译草稿（Ctrl+Enter）", "Перевести черновик (Ctrl+Enter)"));
     ComposerSameLine(ComposerCopyWidth());
     const auto& translated = composer.result.text;
-    const auto copy = std::string(composer.copied ? Label("Copied", "已复制") : CopyTranslationLabel()) + "###ComposeCopy";
+    const auto copy = std::string(composer.copied ? Label("Copied", "已复制", "Скопировано") : CopyTranslationLabel()) + "###ComposeCopy";
     const bool copyClicked = ActionButton(copy.c_str(), !translated.empty() && composer.committing == ComposerAction::None,
         {ComposerCopyWidth(), 0});
     if (!translated.empty() && RunComposerAction(ComposerAction::CopyTranslation, completed, copyClicked)) {
@@ -1767,10 +1828,10 @@ void DrawComposer(float draftHeight)
     DrawChatDestination(width, comboWidth);
     DrawChatSendActions(source, translated, completed);
 
-    const char* status = Label("Translate to preview your message.", "翻译后在这里预览译文。");
+    const char* status = Label("Translate to preview your message.", "翻译后在这里预览译文。", "Переведите сообщение, чтобы увидеть результат.");
     if (provider.endpoint.empty()) status = ConfigureProviderHint();
-    else if (composer.pending) status = Label("Translating…", "翻译中…");
-    else if (composer.queueFull) status = Label("Queue full. Retry later.", "队列已满，稍后重试。");
+    else if (composer.pending) status = Label("Translating…", "翻译中…", "Перевод…");
+    else if (composer.queueFull) status = Label("Queue full. Retry later.", "队列已满，稍后重试。", "Очередь заполнена. Повторите позже.");
     else if (*FailureLabel(composer.result.failure)) status = FailureLabel(composer.result.failure);
     ImGui::BeginChild("ComposePreview", {0, 0});
     ImGui::SetWindowFontScale(textScale / 100.0f);
@@ -1813,11 +1874,11 @@ uint64_t DrawTabs()
     ImGui::PushID(tabLayoutVersion);
     if (ImGui::BeginTabBar("Channels", ImGuiTabBarFlags_FittingPolicyScroll)) {
         if (gameTabs.tabs.empty()) {
-            if (ImGui::BeginTabItem(Label("All###AllChannels", "全部###AllChannels"))) ImGui::EndTabItem();
+            if (ImGui::BeginTabItem(Label("All###AllChannels", "全部###AllChannels", "Все###AllChannels"))) ImGui::EndTabItem();
         } else {
             const bool reselect = std::exchange(selectSyncedTab, false);
             for (const auto& tab : gameTabs.tabs) {
-                std::string label = tab.name.empty() ? Label("Chat", "聊天") : tab.name;
+                std::string label = tab.name.empty() ? Label("Chat", "聊天", "Чат") : tab.name;
                 // ImGui reserves two consecutive ASCII hashes as a label delimiter.
                 for (size_t index = label.find("##"); index != std::string::npos; index = label.find("##", index))
                     label.replace(index, 1, "＃");
@@ -1896,7 +1957,7 @@ void DrawOverlay()
         if (slot == ImGuiCol_WindowBg) color.w = (100 - backgroundTransparency) / 100.0f;
         ImGui::PushStyleColor(slot, color);
     }
-    const auto* caption = Label(kAddonName, "聊天翻译");
+    const auto* caption = Label(kAddonName, "聊天翻译", "Перевод чата");
     const float languageWidth = LanguageComboWidth(true);
     constexpr float minimumWidth = 120.0f;
     constexpr float maximumWidth = 720.0f;
@@ -1914,9 +1975,9 @@ void DrawOverlay()
                 + extraDraftHeight + 2 * ImGui::GetTextLineHeightWithSpacing()
             : 0.0f;
         const float footerWidth = ImGui::GetContentRegionAvail().x;
-        const float emoteWidth = ButtonWidth(Label("Emotes", "表情"));
+        const float emoteWidth = ButtonWidth(Label("Emotes", "表情", "Эмоции"));
         const float spacing = ImGui::GetStyle().ItemSpacing.x;
-        const auto* compactEntry = composerExpanded ? Label("Hide", "收起") : Label("Write", "写消息");
+        const auto* compactEntry = composerExpanded ? Label("Hide", "收起", "Свернуть") : Label("Write", "写消息", "Написать");
         const bool inlineEmotes = footerWidth >= ButtonWidth(compactEntry) + spacing + emoteWidth;
         const float footerHeight = (inlineEmotes ? rowHeight : 2 * rowHeight) + ImGui::GetStyle().ItemSpacing.y * 2 + 1 + editorHeight;
         ImGui::BeginChild("Messages", {0, -footerHeight});
@@ -1933,13 +1994,13 @@ void DrawOverlay()
             any = true;
         }
         if (!any) {
-            const char* status = Label("No messages in this channel.", "此频道尚无消息。");
+            const char* status = Label("No messages in this channel.", "此频道尚无消息。", "В этом канале пока нет сообщений.");
             if (captureStatus == CaptureStatus::UnsupportedClient)
-                status = Label("Chat capture signatures could not be identified.", "无法识别聊天捕获特征。");
+                status = Label("Chat capture signatures could not be identified.", "无法识别聊天捕获特征。", "Не удалось распознать сигнатуры игрового чата.");
             else if (captureStatus == CaptureStatus::HookUnavailable)
-                status = Label("Chat capture could not start.", "聊天捕获初始化失败。");
+                status = Label("Chat capture could not start.", "聊天捕获初始化失败。", "Не удалось запустить перехват чата.");
             else if (history.empty())
-                status = Label("Waiting for new player chat.", "等待新的玩家消息。");
+                status = Label("Waiting for new player chat.", "等待新的玩家消息。", "Ожидание новых сообщений игроков.");
             ImGui::TextDisabled("%s", status);
         }
         if (jumpToLatest || (newMessages && stick)) ImGui::SetScrollHereY(1);
@@ -1947,8 +2008,8 @@ void DrawOverlay()
         ImGui::EndChild();
         ImGui::Separator();
         const bool wasExpanded = composerExpanded;
-        const auto* entryLabel = wasExpanded ? Label("Hide composer", "收起输入")
-            : composer.draft[0] ? Label("Resume draft", "继续编辑草稿") : Label("Write a message", "写消息");
+        const auto* entryLabel = wasExpanded ? Label("Hide composer", "收起输入", "Свернуть поле ввода")
+            : composer.draft[0] ? Label("Resume draft", "继续编辑草稿", "Вернуться к черновику") : Label("Write a message", "写消息", "Написать сообщение");
         float entryWidth = inlineEmotes ? footerWidth - emoteWidth - spacing : footerWidth;
         const auto* emoteStatus = composer.lastDestination == kEmoteDestination ? SendStatusLabel(composer.sendStatus) : nullptr;
         const float statusWidth = emoteStatus ? ImGui::CalcTextSize(emoteStatus).x + spacing : 0;
@@ -2119,7 +2180,7 @@ extern "C" __declspec(dllexport) AddonDefinition_t* GetAddonDef()
     static constexpr char updateLink[] = "https://github.com/bruceli0305/cos-chat-translator";
 #endif
     static AddonDefinition_t definition{
-        0x1ED78E83u, NEXUS_API_VERSION, chat::kAddonName, {0, 5, 34, 0}, "gw2.org.cn",
+        0x1ED78E83u, NEXUS_API_VERSION, chat::kAddonName, {0, 5, 35, 0}, "gw2.org.cn",
         "Translate Guild Wars 2 chat and screenshots.",
         chat::Load, chat::Unload, static_cast<EAddonFlags>(AF_None), updateProvider, updateLink,
     };

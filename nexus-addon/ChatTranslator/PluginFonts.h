@@ -1,6 +1,7 @@
 #pragma once
 #include <d3d11.h>
 #include <imgui.h>
+#include <filesystem>
 #include <memory>
 #include <cstdint>
 #include <wrl/client.h>
@@ -9,6 +10,7 @@ namespace chat {
 class PluginFonts {
 public:
     bool Build();
+    bool Build(const std::filesystem::path& fontDirectory);
     bool EnsureTexture(ID3D11Device* device);
     void Reset();
     ImFont* Font() const { return texture_ ? font_ : nullptr; }
